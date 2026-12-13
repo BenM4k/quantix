@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { requireTenantContext } from "@/lib/require-tenant-context";
 import { Err, type Result } from "@/lib/server-utils";
 import { productSchema, type ProductInput } from "@/lib/schemas/product";
@@ -37,6 +38,9 @@ export async function createProductAction(
   );
 
   if (result.ok) {
+    updateTag(CACHE_TAGS.products(ctx.value.organizationId));
+    updateTag(CACHE_TAGS.moduleKpis(ctx.value.organizationId));
+    updateTag(CACHE_TAGS.dashboardKpis(ctx.value.organizationId));
     revalidatePath(`/${companyId}/inventory/products`);
   }
 
@@ -69,6 +73,9 @@ export async function updateProductAction(
   );
 
   if (result.ok) {
+    updateTag(CACHE_TAGS.products(ctx.value.organizationId));
+    updateTag(CACHE_TAGS.moduleKpis(ctx.value.organizationId));
+    updateTag(CACHE_TAGS.dashboardKpis(ctx.value.organizationId));
     revalidatePath(`/${companyId}/inventory/products`);
   }
 
@@ -91,6 +98,9 @@ export async function deleteProductAction(
   );
 
   if (result.ok) {
+    updateTag(CACHE_TAGS.products(ctx.value.organizationId));
+    updateTag(CACHE_TAGS.moduleKpis(ctx.value.organizationId));
+    updateTag(CACHE_TAGS.dashboardKpis(ctx.value.organizationId));
     revalidatePath(`/${companyId}/inventory/products`);
   }
 

@@ -23,7 +23,9 @@ export type StockMovementType =
   | "adjustment_in"
   | "adjustment_out"
   | "sale"
-  | "sale_reversal";
+  | "sale_reversal"
+  | "purchase"
+  | "purchase_reversal";
 
 export interface RecordStockMovementParams {
   productId: string;
@@ -31,7 +33,7 @@ export interface RecordStockMovementParams {
   movementType: StockMovementType;
   quantity: number;
   unitCost?: number;
-  sourceType?: "manual" | "invoice" | "credit_note";
+  sourceType?: "manual" | "invoice" | "credit_note" | "goods_receipt" | "vendor_bill";
   sourceId?: string | null;
   reason?: string | null;
 }
@@ -98,10 +100,13 @@ export async function recordMovementCore(
   const isInMovement =
     movementType === "initial" ||
     movementType === "adjustment_in" ||
-    movementType === "sale_reversal";
+    movementType === "sale_reversal" ||
+    movementType === "purchase";
 
   const isOutMovement =
-    movementType === "adjustment_out" || movementType === "sale";
+    movementType === "adjustment_out" ||
+    movementType === "sale" ||
+    movementType === "purchase_reversal";
 
   if (
     (movementType === "adjustment_in" || movementType === "adjustment_out") &&

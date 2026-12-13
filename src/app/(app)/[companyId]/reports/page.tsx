@@ -46,7 +46,7 @@ export default async function ReportsOverviewPage({
     },
     {
       category: "Sales & Cash Collection Analytics",
-      description: "Accounts receivable risk management, aging brackets, and customer collection trends.",
+      description: "Accounts receivable and payable aging brackets for tracking collections and vendor obligations.",
       reports: [
         {
           title: "Accounts Receivable Aging Report",
@@ -55,6 +55,14 @@ export default async function ReportsOverviewPage({
           icon: Clock,
           badge: "Receivables",
           color: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+        },
+        {
+          title: "Accounts Payable Aging Report",
+          description: "Aging buckets (0-30, 31-60, 61-90, 90+ days) for tracking open and overdue vendor bills.",
+          href: `/${companyId}/reports/ap-aging`,
+          icon: Clock,
+          badge: "Payables",
+          color: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
         },
       ],
     },

@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { RootIntlProvider } from "@/components/providers/RootIntlProvider";
 import { ThemeShortcut } from "@/components/ThemeShortcut";
+import { ClientShellAddons } from "@/components/common/client-shell-addons";
 
 const geistSans = { variable: "--font-geist-sans" };
 const geistMono = { variable: "--font-geist-mono" };
@@ -32,33 +35,21 @@ export default function RootLayout({
         >
           {/* Global D-key shortcut — active on every route */}
           <ThemeShortcut />
+          <ClientShellAddons />
 
           {/* Ambient background */}
-          <div className="ambient-bg">
-            <div
-              className="ambient-orb w-[600px] h-[600px] -top-40 -left-40"
-              style={{ background: "var(--glow-orange)" }}
-            />
-            <div
-              className="ambient-orb w-[500px] h-[500px] top-1/2 -right-32"
-              style={{
-                background: "var(--glow-amber)",
-                animationDelay: "-7s",
-                animationDuration: "25s",
-              }}
-            />
-            <div
-              className="ambient-orb w-[400px] h-[400px] -bottom-32 left-1/3"
-              style={{
-                background: "var(--glow-orange)",
-                animationDelay: "-14s",
-                animationDuration: "18s",
-                opacity: 0.3,
-              }}
-            />
-          </div>
-          <div className="vignette" />
-          {children}
+          <div className="ambient-bg" aria-hidden="true" />
+          <div className="vignette" aria-hidden="true" />
+          <Suspense
+            fallback={
+              <div
+                data-testid="root-shell-fallback"
+                className="min-h-screen bg-background"
+              />
+            }
+          >
+            <RootIntlProvider>{children}</RootIntlProvider>
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>

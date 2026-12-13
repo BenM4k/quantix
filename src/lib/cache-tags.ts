@@ -1,0 +1,15 @@
+export const CACHE_TAGS = {
+  companyProfile: (orgId: string) => `company:profile:${orgId}`,
+  chartOfAccounts: (orgId: string) => `coa:${orgId}`,
+  fiscalPeriods: (orgId: string) => `periods:${orgId}`,
+  taxRates: (orgId: string) => `tax:${orgId}`,
+  products: (orgId: string) => `products:${orgId}`,
+  customers: (orgId: string) => `customers:${orgId}`,
+  warehouse: (orgId: string) => `warehouse:${orgId}`,
+  dashboardKpis: (orgId: string) => `dashboard:kpis:${orgId}`,
+  moduleKpis: (orgId: string) => `module:kpis:${orgId}`,
+  invoices: (orgId: string) => `invoices:${orgId}`,
+  vendors: (orgId: string) => `vendors:${orgId}`,
+  purchaseOrders: (orgId: string) => `purchase-orders:${orgId}`,
+  vendorBills: (orgId: string) => `vendor-bills:${orgId}`,
+} as const;

@@ -2,7 +2,28 @@ import "server-only";
 
 import { eq, and, count } from "drizzle-orm";
 import type { Tx } from "@/services/drizzle";
-import { companyProfile, journalEntry, taxRate, type CompanyProfile, type TaxRate } from "@/services/drizzle/schemas";
+import {
+  companyProfile,
+  journalEntry,
+  organization,
+  taxRate,
+  type CompanyProfile,
+  type Organization,
+  type TaxRate,
+} from "@/services/drizzle/schemas";
+
+export async function getOrganizationById(
+  tx: Tx,
+  organizationId: string,
+): Promise<Organization | null> {
+  const [org] = await tx
+    .select()
+    .from(organization)
+    .where(eq(organization.id, organizationId))
+    .limit(1);
+
+  return org ?? null;
+}
 
 export async function getCompanyProfile(
   tx: Tx,

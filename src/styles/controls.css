@@ -1,0 +1,36 @@
+@layer components {
+  [data-slot="button"]:not([data-pending]) [data-show="pending"],
+  [data-slot="button"][data-pending] [data-show="idle"] {
+    display: none;
+  }
+
+  [data-slot="dialog-backdrop"],
+  [data-slot="alert-dialog-backdrop"],
+  [data-slot="drawer-backdrop"] {
+    transition: opacity 160ms ease;
+  }
+
+  [data-slot="drawer-content"][data-side="right"] {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+  }
+
+  [data-slot="drawer-content"][data-side="left"] {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+  }
+
+  [data-slot="drawer-content"][data-side="top"] {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-start: 0;
+  }
+
+  [data-slot="drawer-content"][data-side="bottom"] {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+  }
+}

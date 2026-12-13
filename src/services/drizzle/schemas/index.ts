@@ -4,6 +4,7 @@ export * from "./company.schema";
 export * from "./accounting.schema";
 export * from "./inventory.schema";
 export * from "./sales.schema";
+export * from "./purchasing.schema";
 export * from "./future.schema";
 export * from "./audit.schema";
 export * from "./tables.relations";

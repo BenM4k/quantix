@@ -3,11 +3,17 @@ import "server-only";
 import { withTenantTransaction } from "@/lib/tenant-context";
 import { canX } from "@/lib/permissions";
 import { Err, Ok, type Result } from "@/lib/server-utils";
-import { updateFiscalPeriodStatus } from "@/dal/fiscal-period/mutations";
-import { getFiscalPeriodById } from "@/dal/fiscal-period/queries";
-import { fiscalPeriod, fiscalYear, companyProfile } from "@/services/drizzle/schemas";
+import {
+  updateFiscalPeriodStatus,
+  createFiscalYearWithPeriods,
+} from "@/dal/fiscal-period/mutations";
+import { insertAuditLog } from "@/dal/audit/mutations";
+import {
+  getFiscalPeriodById,
+  getFiscalYearByLabel,
+} from "@/dal/fiscal-period/queries";
+import { getCompanyProfile } from "@/dal/company-profile/queries";
 import type { FiscalPeriod } from "@/services/drizzle/schemas";
-import { and, eq } from "drizzle-orm";
 
 export type PeriodServiceResult = Result<FiscalPeriod, { code: string; message: string }>;
 
@@ -27,27 +33,14 @@ export async function generateFiscalYearService(
   try {
     return await withTenantTransaction(companyId, async (tx) => {
       // 1. Get company profile for fiscal year settings
-      const [profile] = await tx
-        .select()
-        .from(companyProfile)
-        .where(eq(companyProfile.organizationId, companyId))
-        .limit(1);
+      const profile = await getCompanyProfile(tx, companyId);
 
       const startMonth = profile?.fiscalYearStartMonth || 1;
       const startDay = profile?.fiscalYearStartDay || 1;
 
       // 2. Check if the fiscal year already exists
       const label = `FY ${year}`;
-      const [existing] = await tx
-        .select()
-        .from(fiscalYear)
-        .where(
-          and(
-            eq(fiscalYear.organizationId, companyId),
-            eq(fiscalYear.label, label),
-          ),
-        )
-        .limit(1);
+      const existing = await getFiscalYearByLabel(tx, companyId, label);
 
       if (existing) {
         return Err({
@@ -62,27 +55,8 @@ export async function generateFiscalYearService(
       const yearEnd = new Date(nextYearStart.getTime() - 24 * 60 * 60 * 1000);
       const endDate = `${yearEnd.getFullYear()}-${(yearEnd.getMonth() + 1).toString().padStart(2, "0")}-${yearEnd.getDate().toString().padStart(2, "0")}`;
 
-      // 4. Create Fiscal Year record
-      const [fy] = await tx
-        .insert(fiscalYear)
-        .values({
-          organizationId: companyId,
-          label,
-          startDate,
-          endDate,
-          status: "open",
-        })
-        .returning();
-
-      if (!fy) {
-        return Err({
-          code: "CREATION_FAILED",
-          message: "Failed to create fiscal year record.",
-        });
-      }
-
-      // 5. Create 12 monthly Period records
-      for (let m = 0; m < 12; m++) {
+      // 4. Calculate 12 monthly periods and insert atomically via DAL
+      const periods = Array.from({ length: 12 }, (_, m) => {
         const currentPeriodMonth = (startMonth - 1 + m) % 12;
         const yearOffset = Math.floor((startMonth - 1 + m) / 12);
         const periodYear = year + yearOffset;
@@ -98,13 +72,25 @@ export async function generateFiscalYearService(
 
         const pEnd = `${periodEnd.getFullYear()}-${(periodEnd.getMonth() + 1).toString().padStart(2, "0")}-${periodEnd.getDate().toString().padStart(2, "0")}`;
 
-        await tx.insert(fiscalPeriod).values({
-          organizationId: companyId,
-          fiscalYearId: fy.id,
+        return {
           periodNumber: m + 1,
           startDate: pStart,
           endDate: pEnd,
-          status: "open",
+        };
+      });
+
+      const fy = await createFiscalYearWithPeriods(tx, {
+        organizationId: companyId,
+        label,
+        startDate,
+        endDate,
+        periods,
+      });
+
+      if (!fy) {
+        return Err({
+          code: "CREATION_FAILED",
+          message: "Failed to create fiscal year record.",
         });
       }
 
@@ -157,6 +143,16 @@ export async function closePeriodService(
       userId,
     );
 
+    await insertAuditLog(tx, {
+      organizationId: companyId,
+      userId,
+      entityType: "fiscal_period",
+      entityId: periodId,
+      action: "update",
+      before: { status: "open" },
+      after: { status: "closed" },
+    });
+
     return Ok(updated);
   });
 }
@@ -197,6 +193,16 @@ export async function reopenPeriodService(
       "open",
       userId,
     );
+
+    await insertAuditLog(tx, {
+      organizationId: companyId,
+      userId,
+      entityType: "fiscal_period",
+      entityId: periodId,
+      action: "update",
+      before: { status: "closed" },
+      after: { status: "open" },
+    });
 
     return Ok(updated);
   });

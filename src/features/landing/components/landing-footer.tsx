@@ -1,8 +1,10 @@
 import React from "react";
 import { ArrowRight } from "lucide-react";
 import { QuantixLogo } from "./quantix-logo";
+import { getCurrentYear } from "@/lib/static-year";
 
-export function LandingFooter() {
+export async function LandingFooter() {
+  const year = await getCurrentYear();
   return (
     <footer className="pt-16 pb-12 border-t border-stone-200/60 dark:border-stone-800/60 bg-[#FAF9F6] dark:bg-stone-950 text-xs text-stone-600 dark:text-stone-400">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -14,7 +16,7 @@ export function LandingFooter() {
               The lightweight accounting ERP that turns daily business activity into trusted financial statements.
             </p>
             <div className="pt-2 text-[11px] text-stone-400">
-              &copy; {new Date().getFullYear()} Quantix CD. All rights reserved.
+              &copy; {year} Quantix CD. All rights reserved.
             </div>
           </div>
 

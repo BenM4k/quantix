@@ -1,0 +1,32 @@
+/* Radial-gradient ambient glows avoid GPU-expensive filter: blur() layers on mobile */
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle 420px at 8% 6%, var(--glow-orange) 0%, transparent 72%),
+    radial-gradient(circle 380px at 92% 52%, var(--glow-amber) 0%, transparent 72%),
+    radial-gradient(circle 340px at 42% 96%, var(--glow-orange) 0%, transparent 72%);
+}
+
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 0%,
+    oklch(0 0 0 / 0.15) 100%
+  );
+}
+
+.dark .vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 0%,
+    oklch(0 0 0 / 0.45) 100%
+  );
+}

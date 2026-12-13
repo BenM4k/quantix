@@ -22,6 +22,20 @@ import { type Tx, db } from "@/services/drizzle";
  * withTenantTransaction() themselves — that would violate "Services own
  * transactions" and risk nested/duplicate SET LOCAL calls.
  */
+class TransactionRollbackSentinel<T> {
+  constructor(public readonly value: T) {}
+}
+
+function isErrResult(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "ok" in value &&
+    (value as { ok: unknown }).ok === false &&
+    "error" in value
+  );
+}
+
 export async function withTenantTransaction<T>(
   organizationId: string,
   fn: (tx: Tx) => Promise<T>,
@@ -33,16 +47,28 @@ export async function withTenantTransaction<T>(
     throw new Error("withTenantTransaction: organizationId is required");
   }
 
-  return db.transaction(async (tx) => {
-    // Parameterized on purpose. Never string-interpolate SET LOCAL directly
-    // (`SET LOCAL app.organization_id = '${organizationId}'`) — that's a
-    // SQL injection vector. set_config() accepts a normal bound parameter.
-    await tx.execute(
-      sql`select set_config('app.organization_id', ${organizationId}, true)`,
-    );
+  try {
+    return await db.transaction(async (tx) => {
+      // Parameterized on purpose. Never string-interpolate SET LOCAL directly
+      // (`SET LOCAL app.organization_id = '${organizationId}'`) — that's a
+      // SQL injection vector. set_config() accepts a normal bound parameter.
+      await tx.execute(
+        sql`select set_config('app.organization_id', ${organizationId}, true)`,
+      );
 
-    return fn(tx);
-  });
+      const result = await fn(tx);
+      if (isErrResult(result)) {
+        throw new TransactionRollbackSentinel(result);
+      }
+
+      return result;
+    });
+  } catch (error) {
+    if (error instanceof TransactionRollbackSentinel) {
+      return error.value as T;
+    }
+    throw error;
+  }
 }
 
 /**

@@ -10,24 +10,15 @@ export function useCustomerManager(companyId: string, customers: Customer[]) {
   const searchParams = useSearchParams();
 
   const selectedCustomerId = searchParams.get("selected");
+  const selectedCustomer = selectedCustomerId
+    ? customers.find((c) => c.id === selectedCustomerId) ?? null
+    : null;
 
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
-  const [selectedCustomer, setSelectedCustomer] = React.useState<Customer | null>(null);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
   const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (selectedCustomerId) {
-      const found = customers.find((c) => c.id === selectedCustomerId);
-      if (found) {
-        setSelectedCustomer(found);
-      }
-    } else {
-      setSelectedCustomer(null);
-    }
-  }, [selectedCustomerId, customers]);
 
   const openCreateDialog = () => {
     setErrorMessage(null);
@@ -44,7 +35,6 @@ export function useCustomerManager(companyId: string, customers: Customer[]) {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("selected");
     router.push(`${pathname}?${params.toString()}`);
-    setSelectedCustomer(null);
   };
 
   const handleCreateSubmit = (data: CustomerInput) => {

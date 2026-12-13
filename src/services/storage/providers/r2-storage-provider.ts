@@ -1,6 +1,9 @@
+import "server-only";
+
 import {
   S3Client,
   PutObjectCommand,
+  GetObjectCommand,
   DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -52,11 +55,12 @@ export class R2StorageProvider implements IStorageProvider {
     }
 
     const safeName = `${Date.now()}-${this.sanitizeFilename(filename)}`;
-    const key = folder ? `${folder.replace(/\/$/, "")}/${safeName}` : safeName;
+    const normalizedFolder = folder.replace(/^\/+|\/+$/g, "");
+    const key = normalizedFolder ? `${normalizedFolder}/${safeName}` : safeName;
 
     if (!this.client) {
       // Fallback for development if R2 credentials are missing
-      const localPublicUrl = `/uploads/${safeName}`;
+      const localPublicUrl = `/uploads/${key}`;
       return Ok({
         uploadUrl: localPublicUrl,
         publicUrl: localPublicUrl,
@@ -95,6 +99,74 @@ export class R2StorageProvider implements IStorageProvider {
           error instanceof Error
             ? error.message
             : "Failed to generate presigned upload URL",
+      });
+    }
+  }
+
+  async getPresignedDownloadUrl(
+    key: string,
+    expiresInSeconds = 900,
+  ): Promise<Result<string, StorageError>> {
+    if (!key) {
+      return Err({ code: "INVALID_INPUT", message: "Storage key is required" });
+    }
+
+    if (!this.client) {
+      return Ok(`/uploads/${key.replace(/^\/+/, "")}`);
+    }
+
+    try {
+      const command = new GetObjectCommand({
+        Bucket: this.bucketName,
+        Key: key,
+      });
+
+      const signedUrl = await getSignedUrl(this.client, command, {
+        expiresIn: expiresInSeconds,
+      });
+
+      return Ok(signedUrl);
+    } catch (error) {
+      return Err({
+        code: "PRESIGN_FAILED",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to generate presigned download URL",
+      });
+    }
+  }
+
+  async uploadBuffer(
+    key: string,
+    buffer: Uint8Array,
+    contentType: string,
+  ): Promise<Result<string, StorageError>> {
+    const cleanKey = key.replace(/^\/+/, "");
+    if (!cleanKey) {
+      return Err({ code: "INVALID_INPUT", message: "Storage key is required" });
+    }
+
+    if (!this.client) {
+      return Ok(cleanKey);
+    }
+
+    try {
+      const command = new PutObjectCommand({
+        Bucket: this.bucketName,
+        Key: cleanKey,
+        Body: buffer,
+        ContentType: contentType,
+      });
+      await this.client.send(command);
+      return Ok(cleanKey);
+    } catch (error) {
+      return Err({
+        code: "PRESIGN_FAILED",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to upload buffer to Cloudflare R2",
       });
     }
   }

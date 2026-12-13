@@ -209,12 +209,14 @@ export const invoice = pgTable(
     pdfUrl: text("pdf_url"),
     sentAt: timestamp("sent_at", { withTimezone: true, mode: "date" }),
     notes: text("notes"),
+    idempotencyKey: text("idempotency_key"),
     createdBy: text("created_by").notNull(),
     ...timestamps(),
   },
   (table) => [
     unique("invoice_org_number_unique").on(table.organizationId, table.invoiceNumber),
     unique("invoice_org_id_unique").on(table.organizationId, table.id),
+    unique("invoice_org_idempotency_unique").on(table.organizationId, table.idempotencyKey),
     index("invoice_customer_idx").on(table.organizationId, table.customerId),
     index("invoice_status_idx").on(table.organizationId, table.status),
     /* AR aging — unpaid invoices ordered by due date */
@@ -273,11 +275,13 @@ export const payment = pgTable(
       .notNull(),
     method: paymentMethodEnum("method").notNull(),
     journalEntryId: uuid("journal_entry_id"),
+    idempotencyKey: text("idempotency_key"),
     createdBy: text("created_by").notNull(),
     ...timestamps(),
   },
   (table) => [
     unique("payment_org_id_unique").on(table.organizationId, table.id),
+    unique("payment_org_idempotency_unique").on(table.organizationId, table.idempotencyKey),
     index("payment_invoice_idx").on(table.organizationId, table.invoiceId),
     index("payment_date_idx").on(table.organizationId, table.paidAt),
   ],

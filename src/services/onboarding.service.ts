@@ -3,8 +3,12 @@ import "server-only";
 import { auth } from "@/services/better-auth/auth";
 import { withTenantTransaction } from "@/lib/tenant-context";
 import { createCompanyProfile } from "@/dal/company-profile/mutations";
-import { seedDefaultChartOfAccounts } from "@/dal/ledger-account/mutations";
-import { fiscalYear, fiscalPeriod } from "@/services/drizzle/schemas";
+import {
+  seedDefaultChartOfAccounts,
+  seedDefaultBankAccount,
+} from "@/dal/ledger-account/mutations";
+import { upsertWarehouse } from "@/dal/warehouse/queries";
+import { createFiscalYearWithPeriods } from "@/dal/fiscal-period/mutations";
 import { Err, Ok, type Result } from "@/lib/server-utils";
 
 export type OnboardingResult = Result<
@@ -61,42 +65,34 @@ export async function onboardCompanyService(
         fiscalYearStartDay: 1,
       });
 
-      // Seed Default Chart of Accounts automatically
+      // Seed Default Chart of Accounts + Primary Cash/Bank Account + Main Warehouse
       await seedDefaultChartOfAccounts(tx, org.id);
+      await seedDefaultBankAccount(tx, org.id);
+      await upsertWarehouse(tx, org.id, { name: "Main Warehouse" });
 
       // Create current Fiscal Year & monthly Periods
       const currentYear = new Date().getFullYear();
       const startDate = `${currentYear}-01-01`;
       const endDate = `${currentYear}-12-31`;
 
-      const [fy] = await tx
-        .insert(fiscalYear)
-        .values({
-          organizationId: org.id,
-          label: `FY ${currentYear}`,
-          startDate,
-          endDate,
-          status: "open",
-        })
-        .returning();
+      const periods = Array.from({ length: 12 }, (_, idx) => {
+        const m = idx + 1;
+        const mStr = m.toString().padStart(2, "0");
+        const lastDay = new Date(currentYear, m, 0).getDate();
+        return {
+          periodNumber: m,
+          startDate: `${currentYear}-${mStr}-01`,
+          endDate: `${currentYear}-${mStr}-${lastDay.toString().padStart(2, "0")}`,
+        };
+      });
 
-      if (fy) {
-        for (let m = 1; m <= 12; m++) {
-          const mStr = m.toString().padStart(2, "0");
-          const lastDay = new Date(currentYear, m, 0).getDate();
-          const pStart = `${currentYear}-${mStr}-01`;
-          const pEnd = `${currentYear}-${mStr}-${lastDay.toString().padStart(2, "0")}`;
-
-          await tx.insert(fiscalPeriod).values({
-            organizationId: org.id,
-            fiscalYearId: fy.id,
-            periodNumber: m,
-            startDate: pStart,
-            endDate: pEnd,
-            status: "open",
-          });
-        }
-      }
+      await createFiscalYearWithPeriods(tx, {
+        organizationId: org.id,
+        label: `FY ${currentYear}`,
+        startDate,
+        endDate,
+        periods,
+      });
     });
 
     return Ok({ success: true, organizationId: org.id });

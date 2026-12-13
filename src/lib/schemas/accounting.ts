@@ -49,6 +49,7 @@ export const createJournalEntrySchema = z
     sourceType: z
       .enum(["manual", "invoice", "payment", "adjustment", "stock_adjustment", "payroll"]),
     sourceId: z.string().nullable().optional(),
+    idempotencyKey: z.string().uuid().nullable().optional(),
     lines: z.array(journalLineInputSchema).min(2, "Journal entry must contain at least 2 lines"),
   })
   .refine(

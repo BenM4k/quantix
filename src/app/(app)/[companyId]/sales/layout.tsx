@@ -1,7 +1,9 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { fetchSalesKpis } from "@/services/module-kpis/module-kpis.service";
+import { getAuthContext } from "@/lib/auth-context";
 import { CategorySubNav } from "@/components/navigation/category-sub-nav";
 import { KpiCard } from "@/components/layout/kpi-card";
+import { ModuleHeaderSkeleton } from "@/components/layout/module-header-skeleton";
 import { DollarSign, Clock, ShoppingBag, UserCheck } from "lucide-react";
 
 interface SalesLayoutProps {
@@ -17,28 +19,26 @@ const fmt = (v: number) =>
     maximumFractionDigits: 0,
   }).format(v);
 
-export default async function SalesLayout({
-  children,
+async function AsyncSalesHeader({
   params,
-}: SalesLayoutProps) {
+}: {
+  params: Promise<{ companyId: string }>;
+}) {
   const { companyId } = await params;
-
-  const { invoiceKpis, orderKpis, customerKpis } = await fetchSalesKpis(companyId);
+  const { company } = await getAuthContext(companyId);
+  const { invoiceKpis, orderKpis, customerKpis } = await fetchSalesKpis(company.id);
 
   const subNavItems = [
-    { label: "Overview", href: `/${companyId}/sales` },
-    { label: "Invoices", href: `/${companyId}/sales/invoices` },
-    { label: "Orders", href: `/${companyId}/sales/orders` },
-    { label: "Quotes", href: `/${companyId}/sales/quotes` },
-    { label: "Customers", href: `/${companyId}/sales/customers` },
+    { label: "Overview", href: `/${company.id}/sales` },
+    { label: "Invoices", href: `/${company.id}/sales/invoices` },
+    { label: "Orders", href: `/${company.id}/sales/orders` },
+    { label: "Quotes", href: `/${company.id}/sales/quotes` },
+    { label: "Customers", href: `/${company.id}/sales/customers` },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Category Sub-Navigation */}
       <CategorySubNav items={subNavItems} />
-
-      {/* Category Neo-Morphic KPI Cards Row matching reference */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           label="Total Collected Revenue"
@@ -75,8 +75,16 @@ export default async function SalesLayout({
           iconClassName="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
         />
       </div>
+    </div>
+  );
+}
 
-      {/* Route Content */}
+export default function SalesLayout({ children, params }: SalesLayoutProps) {
+  return (
+    <div className="space-y-6">
+      <Suspense fallback={<ModuleHeaderSkeleton />}>
+        <AsyncSalesHeader params={params} />
+      </Suspense>
       <div>{children}</div>
     </div>
   );

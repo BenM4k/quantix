@@ -11,18 +11,26 @@ import { updateOrderStatus } from "@/dal/sales-order/mutations";
 import {
   getPaginatedInvoices,
   getInvoiceDetailById,
+  getInvoiceByIdempotencyKey,
   getTaxRateById,
-  getLedgerAccountByCode,
+  getLedgerAccountByCodes,
   type InvoiceDetailWithLines,
   type InvoiceWithCustomerAndPaid,
 } from "@/dal/invoices/queries";
+import { insertAuditLog } from "@/dal/audit/mutations";
+import { SYSTEM_GL_CODES } from "@/dal/ledger-account/mutations";
 import {
   insertInvoice,
   insertInvoiceLines,
   updateInvoice,
   updateInvoiceJournalEntry,
 } from "@/dal/invoices/mutations";
-import { lockProductStockSummary, getProductStockSummary } from "@/dal/stock/queries";
+import {
+  lockProductStockSummary,
+  getProductStockSummary,
+  getInvoiceSaleMovements,
+} from "@/dal/stock/queries";
+import { getOpenPeriodForDate } from "@/dal/fiscal-period/queries";
 import { getCompanyWarehouse } from "@/dal/warehouse/queries";
 import { createJournalEntryCore, reverseJournalEntryCore } from "@/services/accounting/journal-entry.service";
 import { recordMovementCore } from "@/services/inventory/stock-ledger.service";
@@ -44,6 +52,7 @@ export interface CreateInvoiceInput {
   dueDate: string;
   sourceOrderId?: string | null;
   notes?: string | null;
+  idempotencyKey?: string | null;
   lines: InvoiceLineInput[];
 }
 
@@ -61,6 +70,16 @@ export async function createInvoiceService(
 
   try {
     const result = await withTenantTransaction(companyId, async (tx) => {
+      if (input.idempotencyKey) {
+        const existing = await getInvoiceByIdempotencyKey(tx, companyId, input.idempotencyKey);
+        if (existing) {
+          const detail = await getInvoiceDetailById(tx, companyId, existing.id);
+          if (detail) {
+            return Ok(detail);
+          }
+        }
+      }
+
       let resolvedCustomerId = input.customerId;
       let orderLinesToCopy = input.lines;
 
@@ -103,19 +122,31 @@ export async function createInvoiceService(
       const defaultWh = await getCompanyWarehouse(tx, companyId);
       const whId = defaultWh?.id;
 
-      // 3b. Up-front stock availability check across all products
-      const stockErrors: string[] = [];
+      // 3b. Lock stock rows in deterministic order and validate total requested quantity per product
+      const requestedQtyByProduct = new Map<string, number>();
       for (const l of orderLinesToCopy) {
-        const prod = await getProductById(tx, companyId, l.productId);
+        requestedQtyByProduct.set(
+          l.productId,
+          (requestedQtyByProduct.get(l.productId) ?? 0) + l.quantity,
+        );
+      }
+
+      const sortedProductIds = Array.from(requestedQtyByProduct.keys()).sort();
+      const stockErrors: string[] = [];
+      for (const productId of sortedProductIds) {
+        const prod = await getProductById(tx, companyId, productId);
         if (!prod || !prod.active) {
-          stockErrors.push(`Product "${l.productId}" not found or inactive.`);
+          stockErrors.push(`Product "${productId}" not found or inactive.`);
           continue;
         }
         if (whId) {
-          const summary = await getProductStockSummary(tx, companyId, l.productId, whId);
-          const available = summary ? Number(summary.quantityOnHand) : 0;
-          if (l.quantity > available) {
-            stockErrors.push(`Product "${prod.name}": requested ${l.quantity}, available ${available}`);
+          const summary = await lockProductStockSummary(tx, companyId, productId, whId);
+          const available = Number(summary.quantityOnHand);
+          const totalRequested = requestedQtyByProduct.get(productId) ?? 0;
+          if (totalRequested > available) {
+            stockErrors.push(
+              `Product "${prod.name}": requested ${totalRequested}, available ${available}`,
+            );
           }
         }
       }
@@ -164,7 +195,7 @@ export async function createInvoiceService(
       const total = subtotal + taxTotal;
 
       // Resolve open fiscal period for issueDate
-      const fiscalPeriodId = (await (await import("@/dal/fiscal-period/queries")).getOpenPeriodForDate(tx, companyId, input.issueDate))?.id;
+      const fiscalPeriodId = (await getOpenPeriodForDate(tx, companyId, input.issueDate))?.id;
       if (!fiscalPeriodId) {
         return Err({
           code: "INVALID_INPUT" as const,
@@ -189,6 +220,7 @@ export async function createInvoiceService(
         total: String(total),
         sourceOrderId: input.sourceOrderId ?? null,
         notes: input.notes ?? null,
+        idempotencyKey: input.idempotencyKey ?? undefined,
         createdBy: userId,
       });
 
@@ -242,17 +274,19 @@ export async function createInvoiceService(
       }
 
       // 8. Resolve GL Accounts for 4-line journal entry:
-      // AR (1100), Sales Revenue (4000), Tax Payable (2200), COGS (5000), Inventory (1300)
-      const arAcc = await getLedgerAccountByCode(tx, companyId, "1100");
-      const revAcc = await getLedgerAccountByCode(tx, companyId, "4000");
-      const taxAcc = await getLedgerAccountByCode(tx, companyId, "2200");
-      const cogsAcc = await getLedgerAccountByCode(tx, companyId, "5000");
-      const invAcc = await getLedgerAccountByCode(tx, companyId, "1300");
+      // AR (1020 / legacy 1100), Sales Revenue (4010 / 4000), Tax Payable (2020 / 2200), COGS (5020 / 5000), Inventory (1030 / 1300)
+      const [arAcc, revAcc, taxAcc, cogsAcc, invAcc] = await Promise.all([
+        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.ACCOUNTS_RECEIVABLE, "1100"]),
+        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.SALES_REVENUE, "4000"]),
+        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.TAX_PAYABLE, "2200"]),
+        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.COGS, "5000"]),
+        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.INVENTORY, "1300"]),
+      ]);
 
       if (!arAcc || !revAcc || !taxAcc || !cogsAcc || !invAcc) {
         return Err({
           code: "INVALID_INPUT" as const,
-          message: "Required Chart of Accounts GL codes (1100, 4000, 2200, 5000, 1300) not configured.",
+          message: "Required Chart of Accounts GL codes (1020/1100, 4010/4000, 2020/2200, 5020/5000, 1030/1300) not configured.",
         });
       }
 
@@ -306,6 +340,20 @@ export async function createInvoiceService(
       if (input.sourceOrderId) {
         await updateOrderStatus(tx, companyId, input.sourceOrderId, "converted");
       }
+
+      await insertAuditLog(tx, {
+        organizationId: companyId,
+        userId,
+        entityType: "invoice",
+        entityId: createdInvoice.id,
+        action: "create",
+        after: {
+          invoiceNumber,
+          customerId: resolvedCustomerId,
+          total: String(total),
+          status: "unpaid",
+        },
+      });
 
       const fullDetail = await getInvoiceDetailById(tx, companyId, createdInvoice.id);
       return Ok(fullDetail!);
@@ -370,9 +418,29 @@ export async function voidInvoiceService(
         }
       }
 
-      // 3. Stock reversal (sale_reversal) for each line
+      // 3. Stock reversal (sale_reversal) for each line at historical COGS cost (never sell price)
       const defaultWh = await getCompanyWarehouse(tx, companyId);
+      const originalSaleMovements = await getInvoiceSaleMovements(tx, companyId, invoiceId);
+      const cogsCostByProduct = new Map<string, number>();
+      for (const mov of originalSaleMovements) {
+        if (!cogsCostByProduct.has(mov.productId)) {
+          cogsCostByProduct.set(mov.productId, Number(mov.unitCost));
+        }
+      }
+
       for (const l of invDetail.lines) {
+        let reversalUnitCost = cogsCostByProduct.get(l.productId);
+        if (reversalUnitCost === undefined && defaultWh) {
+          const summary = await getProductStockSummary(tx, companyId, l.productId, defaultWh.id);
+          if (summary) {
+            reversalUnitCost = Number(summary.averageCost);
+          }
+        }
+        if (reversalUnitCost === undefined) {
+          const prod = await getProductById(tx, companyId, l.productId);
+          reversalUnitCost = prod ? Number(prod.costPrice) : 0;
+        }
+
         const stockRes = await recordMovementCore(
           tx,
           companyId,
@@ -381,7 +449,7 @@ export async function voidInvoiceService(
             warehouseId: defaultWh?.id,
             movementType: "sale_reversal",
             quantity: Number(l.quantity),
-            unitCost: Number(l.unitPrice), // sale_reversal takes unitCost
+            unitCost: reversalUnitCost,
             sourceType: "invoice",
             sourceId: invoiceId,
             reason: `Void Invoice ${invDetail.invoiceNumber}: ${reason}`,
@@ -399,6 +467,15 @@ export async function voidInvoiceService(
 
       // 4. Update status = "void"
       const updated = await updateInvoice(tx, companyId, invoiceId, { status: "void" });
+      await insertAuditLog(tx, {
+        organizationId: companyId,
+        userId,
+        entityType: "invoice",
+        entityId: invoiceId,
+        action: "update",
+        before: { status: invDetail.status },
+        after: { status: "void", reason },
+      });
       return Ok(updated!);
     });
   } catch (cause) {

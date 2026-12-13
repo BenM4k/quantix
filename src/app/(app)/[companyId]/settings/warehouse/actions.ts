@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { requireTenantContext } from "@/lib/require-tenant-context";
 import { Err, type Result } from "@/lib/server-utils";
 import { warehouseSchema, type WarehouseInput } from "@/lib/schemas/warehouse";
@@ -31,6 +32,7 @@ export async function saveWarehouseAction(
   );
 
   if (result.ok) {
+    updateTag(CACHE_TAGS.warehouse(ctx.value.organizationId));
     revalidatePath(`/${companyId}/settings/warehouse`);
   }
 

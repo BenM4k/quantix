@@ -1,0 +1,319 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6d8b1052-930c-47a0-b38e-92e2c512c473",
+  "prevIds": [
+    "5c1e9754-3ec4-4ba4-8173-e2b054597a77"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "journal_entry",
+        "idempotency_key"
+      ],
+      "writes": [
+        "s|col|public.journal_entry.idempotency_key",
+        "n|col|public.journal_entry.idempotency_key",
+        "e|col|public.journal_entry.idempotency_key"
+      ],
+      "reads": [
+        "n|tbl|public.journal_entry",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stock_adjustment",
+        "idempotency_key"
+      ],
+      "writes": [
+        "s|col|public.stock_adjustment.idempotency_key",
+        "n|col|public.stock_adjustment.idempotency_key",
+        "e|col|public.stock_adjustment.idempotency_key"
+      ],
+      "reads": [
+        "n|tbl|public.stock_adjustment",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice",
+        "idempotency_key"
+      ],
+      "writes": [
+        "s|col|public.invoice.idempotency_key",
+        "n|col|public.invoice.idempotency_key",
+        "e|col|public.invoice.idempotency_key"
+      ],
+      "reads": [
+        "n|tbl|public.invoice",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "payment",
+        "idempotency_key"
+      ],
+      "writes": [
+        "s|col|public.payment.idempotency_key",
+        "n|col|public.payment.idempotency_key",
+        "e|col|public.payment.idempotency_key"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "audit_log",
+        "user_id"
+      ],
+      "writes": [
+        "s|colprop|public.audit_log.user_id.type",
+        "s|colprop|public.audit_log.user_id.default"
+      ],
+      "reads": [
+        "n|tbl|public.audit_log",
+        "n|sch|public",
+        "n|col|public.audit_log.user_id"
+      ],
+      "sqlHash": "fa82afe8907f86b7"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "journal_entry"
+      ],
+      "writes": [
+        "s|uq|public.journal_entry.journal_entry_org_idempotency_unique",
+        "n|uq|public.journal_entry.journal_entry_org_idempotency_unique",
+        "e|uq|public.journal_entry.journal_entry_org_idempotency_unique",
+        "n|con|public.journal_entry.journal_entry_org_idempotency_unique",
+        "n|rel|public.journal_entry_org_idempotency_unique"
+      ],
+      "reads": [
+        "n|tbl|public.journal_entry",
+        "n|sch|public",
+        "n|col|public.journal_entry.organization_id",
+        "n|col|public.journal_entry.idempotency_key"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "stock_adjustment"
+      ],
+      "writes": [
+        "s|uq|public.stock_adjustment.stock_adjustment_org_idempotency_unique",
+        "n|uq|public.stock_adjustment.stock_adjustment_org_idempotency_unique",
+        "e|uq|public.stock_adjustment.stock_adjustment_org_idempotency_unique",
+        "n|con|public.stock_adjustment.stock_adjustment_org_idempotency_unique",
+        "n|rel|public.stock_adjustment_org_idempotency_unique"
+      ],
+      "reads": [
+        "n|tbl|public.stock_adjustment",
+        "n|sch|public",
+        "n|col|public.stock_adjustment.organization_id",
+        "n|col|public.stock_adjustment.idempotency_key"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice"
+      ],
+      "writes": [
+        "s|uq|public.invoice.invoice_org_idempotency_unique",
+        "n|uq|public.invoice.invoice_org_idempotency_unique",
+        "e|uq|public.invoice.invoice_org_idempotency_unique",
+        "n|con|public.invoice.invoice_org_idempotency_unique",
+        "n|rel|public.invoice_org_idempotency_unique"
+      ],
+      "reads": [
+        "n|tbl|public.invoice",
+        "n|sch|public",
+        "n|col|public.invoice.organization_id",
+        "n|col|public.invoice.idempotency_key"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment"
+      ],
+      "writes": [
+        "s|uq|public.payment.payment_org_idempotency_unique",
+        "n|uq|public.payment.payment_org_idempotency_unique",
+        "e|uq|public.payment.payment_org_idempotency_unique",
+        "n|con|public.payment.payment_org_idempotency_unique",
+        "n|rel|public.payment_org_idempotency_unique"
+      ],
+      "reads": [
+        "n|tbl|public.payment",
+        "n|sch|public",
+        "n|col|public.payment.organization_id",
+        "n|col|public.payment.idempotency_key"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_entry",
+        "name": "idempotency_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_adjustment",
+        "name": "idempotency_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice",
+        "name": "idempotency_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment",
+        "name": "idempotency_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "journal_entry",
+        "name": "journal_entry_org_idempotency_unique",
+        "nameExplicit": true,
+        "columns": [
+          "organization_id",
+          "idempotency_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stock_adjustment",
+        "name": "stock_adjustment_org_idempotency_unique",
+        "nameExplicit": true,
+        "columns": [
+          "organization_id",
+          "idempotency_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice",
+        "name": "invoice_org_idempotency_unique",
+        "nameExplicit": true,
+        "columns": [
+          "organization_id",
+          "idempotency_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment",
+        "name": "payment_org_idempotency_unique",
+        "nameExplicit": true,
+        "columns": [
+          "organization_id",
+          "idempotency_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"audit_log\",\"user_id\"]",
+      "set": {
+        "type": "text"
+      }
+    }
+  ]
+}

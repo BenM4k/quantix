@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { QuantixLogo } from "./quantix-logo";
+import { LocaleSwitcher } from "@/components/LocaleSwitcher";
 
 interface HeaderScrollClientProps {
   isLoggedIn: boolean;
@@ -65,7 +66,8 @@ export function HeaderScrollClient({
           </a>
         </nav>
 
-        <div className="flex items-center gap-4 text-sm font-medium">
+        <div className="flex items-center gap-3 text-sm font-medium">
+          <LocaleSwitcher className="hidden sm:inline-flex" />
           {isLoggedIn ? (
             <Link
               href={

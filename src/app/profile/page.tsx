@@ -1,8 +1,9 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/services/better-auth/auth";
 import { ProfileClient } from "./profile-client";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export type UserOrganization = {
   id: string;
@@ -11,7 +12,7 @@ export type UserOrganization = {
   logo?: string | null;
 };
 
-export default async function ProfilePage() {
+async function AsyncProfileContent() {
   const reqHeaders = await headers();
   const session = await auth.api.getSession({ headers: reqHeaders });
 
@@ -42,5 +43,24 @@ export default async function ProfilePage() {
       activeOrgId={activeOrgId}
       organizations={organizations}
     />
+  );
+}
+
+function ProfileSkeleton() {
+  return (
+    <div className="space-y-8 max-w-4xl mx-auto py-8 px-4 animate-pulse">
+      <Skeleton className="h-10 w-full rounded-xl" />
+      <Skeleton className="h-44 w-full rounded-2xl" />
+      <Skeleton className="h-40 w-full rounded-2xl" />
+      <Skeleton className="h-52 w-full rounded-2xl" />
+    </div>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <Suspense fallback={<ProfileSkeleton />}>
+      <AsyncProfileContent />
+    </Suspense>
   );
 }

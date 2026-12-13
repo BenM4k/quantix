@@ -1,10 +1,12 @@
-import React from "react";
+import React, { Suspense } from "react";
+import { getAuthContext } from "@/lib/auth-context";
 import { withTenantTransaction } from "@/lib/tenant-context";
 import { getLedgerAccountsList } from "@/dal/ledger-account/queries";
 import { getJournalEntryList } from "@/dal/journal-entry/queries";
 import { getFiscalPeriodsList } from "@/dal/fiscal-period/queries";
 import { CategorySubNav } from "@/components/navigation/category-sub-nav";
 import { KpiCard } from "@/components/layout/kpi-card";
+import { ModuleHeaderSkeleton } from "@/components/layout/module-header-skeleton";
 import { BookOpen, FileText, Calendar, Landmark } from "lucide-react";
 
 interface AccountingLayoutProps {
@@ -12,38 +14,37 @@ interface AccountingLayoutProps {
   params: Promise<{ companyId: string }>;
 }
 
-export default async function AccountingLayout({
-  children,
+async function AsyncAccountingHeader({
   params,
-}: AccountingLayoutProps) {
+}: {
+  params: Promise<{ companyId: string }>;
+}) {
   const { companyId } = await params;
+  const { company } = await getAuthContext(companyId);
 
   const { accountsData, entriesData, periods } = await withTenantTransaction(
-    companyId,
+    company.id,
     async (tx) => {
-      const accountsData = await getLedgerAccountsList(tx, companyId, { page: 1, limit: 100 });
-      const entriesData = await getJournalEntryList(tx, companyId, { page: 1, limit: 6 });
-      const periods = await getFiscalPeriodsList(tx, companyId);
+      const accountsData = await getLedgerAccountsList(tx, company.id, { page: 1, limit: 100 });
+      const entriesData = await getJournalEntryList(tx, company.id, { page: 1, limit: 6 });
+      const periods = await getFiscalPeriodsList(tx, company.id);
       return { accountsData, entriesData, periods };
-    }
+    },
   );
 
   const bankAccountsCount = accountsData.accounts.filter((a) => a.isBankAccount).length;
   const openPeriodsCount = periods.filter((p) => p.status === "open").length;
 
   const subNavItems = [
-    { label: "Overview", href: `/${companyId}/accounting` },
-    { label: "Chart of Accounts", href: `/${companyId}/accounting/chart-of-accounts` },
-    { label: "Transactions", href: `/${companyId}/accounting/journal-entries` },
-    { label: "Fiscal Periods", href: `/${companyId}/accounting/periods` },
+    { label: "Overview", href: `/${company.id}/accounting` },
+    { label: "Chart of Accounts", href: `/${company.id}/accounting/chart-of-accounts` },
+    { label: "Transactions", href: `/${company.id}/accounting/journal-entries` },
+    { label: "Fiscal Periods", href: `/${company.id}/accounting/periods` },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Category Sub-Navigation */}
       <CategorySubNav items={subNavItems} />
-
-      {/* Category Neo-Morphic KPI Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           label="Chart of Accounts"
@@ -80,8 +81,19 @@ export default async function AccountingLayout({
           iconClassName="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
         />
       </div>
+    </div>
+  );
+}
 
-      {/* Route Content */}
+export default function AccountingLayout({
+  children,
+  params,
+}: AccountingLayoutProps) {
+  return (
+    <div className="space-y-6">
+      <Suspense fallback={<ModuleHeaderSkeleton />}>
+        <AsyncAccountingHeader params={params} />
+      </Suspense>
       <div>{children}</div>
     </div>
   );
