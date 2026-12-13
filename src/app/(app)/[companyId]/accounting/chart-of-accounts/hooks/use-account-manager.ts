@@ -10,23 +10,14 @@ export function useAccountManager(companyId: string, accounts: LedgerAccount[]) 
   const searchParams = useSearchParams();
 
   const selectedAccountId = searchParams.get("selected");
+  const selectedAccount = selectedAccountId
+    ? accounts.find((a) => a.id === selectedAccountId) ?? null
+    : null;
 
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
-  const [selectedAccount, setSelectedAccount] = React.useState<LedgerAccount | null>(null);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
-
-  React.useEffect(() => {
-    if (selectedAccountId) {
-      const found = accounts.find((a) => a.id === selectedAccountId);
-      if (found) {
-        setSelectedAccount(found);
-      }
-    } else {
-      setSelectedAccount(null);
-    }
-  }, [selectedAccountId, accounts]);
 
   const openCreateDialog = () => {
     setErrorMessage(null);
@@ -43,7 +34,6 @@ export function useAccountManager(companyId: string, accounts: LedgerAccount[]) 
     const params = new URLSearchParams(searchParams.toString());
     params.delete("selected");
     router.push(`${pathname}?${params.toString()}`);
-    setSelectedAccount(null);
   };
 
   const handleCreateSubmit = (data: CreateAccountInput) => {

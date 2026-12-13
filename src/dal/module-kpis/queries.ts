@@ -1,8 +1,18 @@
 import "server-only";
 
-import { eq, and, inArray, count, sum, lte, gte, sql } from "drizzle-orm";
+import { eq, and, inArray, count, sum, lte, gte, ne, sql } from "drizzle-orm";
 import type { Tx } from "@/services/drizzle";
-import { invoice, salesOrder, product, customer, quote } from "@/services/drizzle/schemas";
+import {
+  invoice,
+  salesOrder,
+  product,
+  customer,
+  quote,
+  vendor,
+  purchaseOrder,
+  vendorBill,
+  vendorPayment,
+} from "@/services/drizzle/schemas";
 
 // ─── Invoice KPIs ─────────────────────────────────────────────────────────────
 export type InvoiceKpis = {
@@ -118,5 +128,66 @@ export async function getProductKpis(tx: Tx, organizationId: string): Promise<Pr
   return {
     total: Number(total[0]?.v ?? 0),
     active: Number(active[0]?.v ?? 0),
+  };
+}
+
+// ─── Purchasing KPIs ──────────────────────────────────────────────────────────
+export type PurchasingKpis = {
+  openApBalance: number;
+  overdueBillsCount: number;
+  activePosCount: number;
+  activeVendorsCount: number;
+  totalBilled: number;
+};
+
+export async function getPurchasingKpis(
+  tx: Tx,
+  organizationId: string,
+): Promise<PurchasingKpis> {
+  const today = new Date().toISOString().slice(0, 10);
+
+  const [billedRes, paidRes, overdueRes, activePoRes, activeVendorRes] = await Promise.all([
+    tx
+      .select({ v: sum(vendorBill.total) })
+      .from(vendorBill)
+      .where(and(eq(vendorBill.organizationId, organizationId), ne(vendorBill.status, "void"))),
+    tx
+      .select({ v: sum(vendorPayment.amount) })
+      .from(vendorPayment)
+      .where(eq(vendorPayment.organizationId, organizationId)),
+    tx
+      .select({ v: count() })
+      .from(vendorBill)
+      .where(
+        and(
+          eq(vendorBill.organizationId, organizationId),
+          inArray(vendorBill.status, ["unpaid", "partial"]),
+          lte(vendorBill.dueDate, today),
+        ),
+      ),
+    tx
+      .select({ v: count() })
+      .from(purchaseOrder)
+      .where(
+        and(
+          eq(purchaseOrder.organizationId, organizationId),
+          inArray(purchaseOrder.status, ["draft", "sent", "partially_received"]),
+        ),
+      ),
+    tx
+      .select({ v: count() })
+      .from(vendor)
+      .where(and(eq(vendor.organizationId, organizationId), eq(vendor.active, true))),
+  ]);
+
+  const totalBilled = Number(billedRes[0]?.v ?? 0);
+  const totalPaid = Number(paidRes[0]?.v ?? 0);
+
+  return {
+    openApBalance: Math.max(0, Math.round((totalBilled - totalPaid) * 100) / 100),
+    overdueBillsCount: Number(overdueRes[0]?.v ?? 0),
+    activePosCount: Number(activePoRes[0]?.v ?? 0),
+    activeVendorsCount: Number(activeVendorRes[0]?.v ?? 0),
+    totalBilled: Math.round(totalBilled * 100) / 100,
   };
 }

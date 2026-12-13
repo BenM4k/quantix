@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { Sun, Moon } from "lucide-react";
 
 interface ThemeToggleProps {
   className?: string;
 }
+
+const emptySubscribe = () => () => {};
 
 const btnBase = [
   "inline-flex items-center justify-center w-9 h-9 rounded-xl",
@@ -18,9 +20,11 @@ const btnBase = [
 
 export function ThemeToggle({ className = "" }: ThemeToggleProps) {
   const { resolvedTheme, setTheme } = useTheme();
-  // Defer icon render until after hydration to prevent server/client mismatch.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
 
   const toggle = () =>
     setTheme(resolvedTheme === "dark" ? "light" : "dark");

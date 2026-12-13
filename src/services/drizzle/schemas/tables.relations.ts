@@ -4,6 +4,7 @@ import * as company from "./company.schema";
 import * as accounting from "./accounting.schema";
 import * as inventory from "./inventory.schema";
 import * as sales from "./sales.schema";
+import * as purchasing from "./purchasing.schema";
 import * as audit from "./audit.schema";
 import * as future from "./future.schema";
 
@@ -13,14 +14,22 @@ const schema = {
   ...accounting,
   ...inventory,
   ...sales,
+  ...purchasing,
   ...audit,
   ...future,
 };
 
 export const relations = defineRelations(schema, (r) => ({
   /* --------------------------------------------------------
-   * Better Auth — Organization
+   * Better Auth — Passkey & Organization
    * -------------------------------------------------------- */
+  passkey: {
+    user: r.one.user({
+      from: r.passkey.userId,
+      to: r.user.id,
+    }),
+  },
+
   organization: {
     profile: r.one.companyProfile({
       from: r.organization.id,
@@ -38,6 +47,11 @@ export const relations = defineRelations(schema, (r) => ({
     quotes: r.many.quote(),
     orders: r.many.salesOrder(),
     invoices: r.many.invoice(),
+    vendors: r.many.vendor(),
+    purchaseOrders: r.many.purchaseOrder(),
+    goodsReceipts: r.many.goodsReceipt(),
+    vendorBills: r.many.vendorBill(),
+    vendorPayments: r.many.vendorPayment(),
     auditLogs: r.many.auditLog(),
   },
 
@@ -293,6 +307,112 @@ export const relations = defineRelations(schema, (r) => ({
     invoice: r.one.invoice({
       from: r.creditNote.invoiceId,
       to: r.invoice.id,
+    }),
+  },
+
+  /* --------------------------------------------------------
+   * Purchasing & Accounts Payable
+   * -------------------------------------------------------- */
+  vendor: {
+    organization: r.one.organization({
+      from: r.vendor.organizationId,
+      to: r.organization.id,
+    }),
+    purchaseOrders: r.many.purchaseOrder(),
+    vendorBills: r.many.vendorBill(),
+  },
+
+  purchaseOrder: {
+    organization: r.one.organization({
+      from: r.purchaseOrder.organizationId,
+      to: r.organization.id,
+    }),
+    vendor: r.one.vendor({
+      from: r.purchaseOrder.vendorId,
+      to: r.vendor.id,
+    }),
+    lines: r.many.purchaseOrderLine(),
+    receipts: r.many.goodsReceipt(),
+  },
+
+  purchaseOrderLine: {
+    purchaseOrder: r.one.purchaseOrder({
+      from: r.purchaseOrderLine.purchaseOrderId,
+      to: r.purchaseOrder.id,
+    }),
+    product: r.one.product({
+      from: r.purchaseOrderLine.productId,
+      to: r.product.id,
+    }),
+  },
+
+  goodsReceipt: {
+    organization: r.one.organization({
+      from: r.goodsReceipt.organizationId,
+      to: r.organization.id,
+    }),
+    purchaseOrder: r.one.purchaseOrder({
+      from: r.goodsReceipt.purchaseOrderId,
+      to: r.purchaseOrder.id,
+    }),
+    warehouse: r.one.warehouse({
+      from: r.goodsReceipt.warehouseId,
+      to: r.warehouse.id,
+    }),
+    lines: r.many.goodsReceiptLine(),
+  },
+
+  goodsReceiptLine: {
+    goodsReceipt: r.one.goodsReceipt({
+      from: r.goodsReceiptLine.goodsReceiptId,
+      to: r.goodsReceipt.id,
+    }),
+    purchaseOrderLine: r.one.purchaseOrderLine({
+      from: r.goodsReceiptLine.purchaseOrderLineId,
+      to: r.purchaseOrderLine.id,
+    }),
+    product: r.one.product({
+      from: r.goodsReceiptLine.productId,
+      to: r.product.id,
+    }),
+  },
+
+  vendorBill: {
+    organization: r.one.organization({
+      from: r.vendorBill.organizationId,
+      to: r.organization.id,
+    }),
+    vendor: r.one.vendor({
+      from: r.vendorBill.vendorId,
+      to: r.vendor.id,
+    }),
+    lines: r.many.vendorBillLine(),
+    payments: r.many.vendorPayment(),
+  },
+
+  vendorBillLine: {
+    vendorBill: r.one.vendorBill({
+      from: r.vendorBillLine.vendorBillId,
+      to: r.vendorBill.id,
+    }),
+    purchaseOrderLine: r.one.purchaseOrderLine({
+      from: r.vendorBillLine.purchaseOrderLineId,
+      to: r.purchaseOrderLine.id,
+    }),
+    product: r.one.product({
+      from: r.vendorBillLine.productId,
+      to: r.product.id,
+    }),
+  },
+
+  vendorPayment: {
+    organization: r.one.organization({
+      from: r.vendorPayment.organizationId,
+      to: r.organization.id,
+    }),
+    vendorBill: r.one.vendorBill({
+      from: r.vendorPayment.vendorBillId,
+      to: r.vendorBill.id,
     }),
   },
 

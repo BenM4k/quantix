@@ -240,3 +240,35 @@ export async function calculateAccountBalance(
 
   return netBalance.toFixed(4);
 }
+
+export async function getJournalEntryByIdempotencyKey(
+  tx: Tx,
+  organizationId: string,
+  idempotencyKey: string,
+) {
+  const [entry] = await tx
+    .select()
+    .from(journalEntry)
+    .where(
+      and(
+        eq(journalEntry.organizationId, organizationId),
+        eq(journalEntry.idempotencyKey, idempotencyKey),
+      ),
+    )
+    .limit(1);
+
+  if (!entry) return null;
+
+  const lines = await tx
+    .select()
+    .from(journalEntryLine)
+    .where(
+      and(
+        eq(journalEntryLine.organizationId, organizationId),
+        eq(journalEntryLine.journalEntryId, entry.id),
+      ),
+    )
+    .orderBy(journalEntryLine.lineOrder);
+
+  return { ...entry, lines };
+}

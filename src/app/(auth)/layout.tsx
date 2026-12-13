@@ -1,12 +1,15 @@
 import Link from "next/link";
-import { ArrowLeft, Shield, BarChart3, KeyRound, Sparkles } from "lucide-react";
+import { ArrowLeft, Shield, BarChart3, KeyRound } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LocaleSwitcher } from "@/components/LocaleSwitcher";
+import { getCurrentYear } from "@/lib/static-year";
 
-export default function AuthLayout({
+export default async function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const year = await getCurrentYear();
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 relative overflow-hidden">
       {/* Left Section: Visual / Marketing Presentation */}
@@ -83,7 +86,7 @@ export default function AuthLayout({
           {/* Footer */}
           <div className="text-xs text-muted-foreground font-light z-10">
             Powered by Next.js &amp; Better Auth. &copy;{" "}
-            {new Date().getFullYear()} Quantix CD.
+            {year} Quantix CD.
           </div>
         </div>
       </div>
@@ -110,6 +113,7 @@ export default function AuthLayout({
                 Quantix CD
               </span>
             </div>
+            <LocaleSwitcher />
             <ThemeToggle />
           </div>
         </div>
@@ -121,7 +125,7 @@ export default function AuthLayout({
 
         {/* Mobile footer */}
         <div className="lg:hidden text-center text-xs text-muted-foreground mt-8">
-          &copy; {new Date().getFullYear()} Quantix CD. All rights reserved.
+          &copy; {year} Quantix CD. All rights reserved.
         </div>
       </div>
     </div>

@@ -1,0 +1,65 @@
+{
+  "common": {
+    "loading": "Chargement...",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "signIn": "Se connecter",
+    "signUp": "Commencer gratuitement",
+    "signOut": "Se déconnecter",
+    "localeLabel": "Langue",
+    "backHome": "Retour à l'accueil"
+  },
+  "nav": {
+    "product": "Produit",
+    "howItWorks": "Fonctionnement",
+    "pricing": "Tarifs",
+    "resources": "Ressources",
+    "company": "Entreprise",
+    "goToApp": "Ouvrir l'app",
+    "dashboard": "Tableau de bord",
+    "sales": "Ventes",
+    "operations": "Opérations",
+    "accounting": "Comptabilité",
+    "reports": "Rapports",
+    "settings": "Paramètres"
+  },
+  "auth": {
+    "welcomeBack": "Bon retour",
+    "signInSubtitle": "Connectez-vous à votre espace ERP",
+    "signInWithPasskey": "Se connecter avec une clé d'accès",
+    "forgotPassword": "Mot de passe oublié ?",
+    "createAccount": "Créer votre compte"
+  },
+  "landing": {
+    "eyebrow": "Une comptabilité qui travaille pour vous",
+    "headlineLead": "Les ventes entrent.",
+    "headlineAccent": "sortent.",
+    "subheadline": "Quantix CD transforme votre activité commerciale quotidienne en états financiers fiables — automatiquement. Aucune expertise comptable requise.",
+    "startFree": "Commencer gratuitement",
+    "seeHowItWorks": "Voir comment ça marche"
+  },
+  "workspace": {
+    "overviewTitle": "Vue d'ensemble",
+    "overviewSubtitle": "Résumé exécutif de vos opérations.",
+    "quickActions": "Actions rapides",
+    "recentActivity": "Activité récente"
+  },
+  "reports": {
+    "profitAndLoss": "Compte de résultat",
+    "balanceSheet": "Bilan comptable",
+    "arAging": "Balance âgée clients",
+    "stockValuation": "Valorisation des stocks",
+    "exportCsv": "Exporter CSV",
+    "exportPdf": "Exporter PDF"
+  },
+  "accounting": {
+    "chartOfAccounts": "Plan comptable",
+    "journalEntries": "Écritures comptables",
+    "fiscalPeriods": "Périodes fiscales"
+  },
+  "settings": {
+    "companyProfile": "Profil de l'entreprise",
+    "warehouse": "Entrepôt",
+    "usersAndAccess": "Utilisateurs et accès"
+  }
+}

@@ -1,12 +1,11 @@
 import { useState, useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { signInAction } from "@/app/api/auth/[...all]/actions/auth.actions";
 import { type SignInInput } from "@/lib/validation/auth";
+import { getSafeCallbackUrl } from "@/features/auth/utils/safe-callback";
 
 export function useSignIn() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const callback = searchParams.get("callback");
 
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -18,11 +17,7 @@ export function useSignIn() {
       if (!res.ok) {
         setServerError(res.error.message);
       } else {
-        if (callback) {
-          router.push(callback);
-        } else {
-          router.push("/dashboard");
-        }
+        router.push(getSafeCallbackUrl("/dashboard"));
         router.refresh();
       }
     });

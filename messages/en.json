@@ -1,0 +1,65 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "signIn": "Sign in",
+    "signUp": "Start for free",
+    "signOut": "Sign out",
+    "localeLabel": "Language",
+    "backHome": "Back to Home"
+  },
+  "nav": {
+    "product": "Product",
+    "howItWorks": "How it works",
+    "pricing": "Pricing",
+    "resources": "Resources",
+    "company": "Company",
+    "goToApp": "Go to App",
+    "dashboard": "Dashboard",
+    "sales": "Sales",
+    "operations": "Operations",
+    "accounting": "Accounting",
+    "reports": "Reports",
+    "settings": "Settings"
+  },
+  "auth": {
+    "welcomeBack": "Welcome back",
+    "signInSubtitle": "Sign in to your ERP workspace",
+    "signInWithPasskey": "Sign in with Passkey",
+    "forgotPassword": "Forgot password?",
+    "createAccount": "Create your account"
+  },
+  "landing": {
+    "eyebrow": "Accounting that works for you",
+    "headlineLead": "Sales in.",
+    "headlineAccent": "out.",
+    "subheadline": "Quantix CD turns your everyday sales activity into trustworthy financial statements — automatically. No accounting knowledge required.",
+    "startFree": "Start for free",
+    "seeHowItWorks": "See how it works"
+  },
+  "workspace": {
+    "overviewTitle": "Enterprise Overview",
+    "overviewSubtitle": "Executive summary of your operations.",
+    "quickActions": "Quick Actions",
+    "recentActivity": "Recent Activity"
+  },
+  "reports": {
+    "profitAndLoss": "Profit & Loss Statement",
+    "balanceSheet": "Balance Sheet",
+    "arAging": "Accounts Receivable Aging",
+    "stockValuation": "Stock Valuation Report",
+    "exportCsv": "Export CSV",
+    "exportPdf": "Export PDF"
+  },
+  "accounting": {
+    "chartOfAccounts": "Chart of Accounts",
+    "journalEntries": "Journal Entries",
+    "fiscalPeriods": "Fiscal Periods"
+  },
+  "settings": {
+    "companyProfile": "Company Profile",
+    "warehouse": "Warehouse",
+    "usersAndAccess": "Users & Access"
+  }
+}

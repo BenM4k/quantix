@@ -31,7 +31,7 @@ export const auditLog = pgTable(
 
     organizationId: organizationColumn(),
 
-    userId: uuid("user_id"),
+    userId: text("user_id"),
 
     entityType: text("entity_type").notNull(),
 

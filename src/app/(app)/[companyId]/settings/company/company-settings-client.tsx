@@ -4,8 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { CompanyProfile } from "@/services/drizzle/schemas";
+import type { CompanyProfile } from "@/services/drizzle/schemas";
 import { updateCompanySettingsAction } from "./actions";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { PageHeader } from "@/components/layout/page-header";
@@ -14,15 +13,11 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { canX } from "@/lib/permissions";
 import { Building2, Lock, Loader2, CheckCircle2 } from "lucide-react";
-
-const companySettingsSchema = z.object({
-  baseCurrency: z.string().min(1, "Currency is required"),
-  dateFormat: z.string().min(1, "Date format is required"),
-  fiscalYearStartMonth: z.number().min(1).max(12),
-  fiscalYearStartDay: z.number().min(1).max(28),
-});
-
-type CompanySettingsSchema = z.infer<typeof companySettingsSchema>;
+import {
+  companySettingsSchema,
+  type CompanySettingsSchema,
+  FISCAL_MONTH_OPTIONS,
+} from "./company-settings-schema";
 
 interface CompanySettingsClientProps {
   companyId: string;
@@ -68,21 +63,6 @@ export function CompanySettingsClient({
     });
   };
 
-  const months = [
-    { value: 1, label: "January (01)" },
-    { value: 2, label: "February (02)" },
-    { value: 3, label: "March (03)" },
-    { value: 4, label: "April (04)" },
-    { value: 5, label: "May (05)" },
-    { value: 6, label: "June (06)" },
-    { value: 7, label: "July (07)" },
-    { value: 8, label: "August (08)" },
-    { value: 9, label: "September (09)" },
-    { value: 10, label: "October (10)" },
-    { value: 11, label: "November (11)" },
-    { value: 12, label: "December (12)" },
-  ];
-
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       <PageHeader
@@ -106,7 +86,9 @@ export function CompanySettingsClient({
 
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <SectionCard className="space-y-6">
-          <h2 className="text-base font-semibold border-b border-border/40 pb-3">Currency & Regional Format</h2>
+          <h2 className="text-base font-semibold border-b border-border/40 pb-3">
+            Currency &amp; Regional Format
+          </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Field>
@@ -166,7 +148,7 @@ export function CompanySettingsClient({
                 disabled={hasAccountingActivity || !canManage}
                 className="w-full px-3 py-2 rounded-xl border border-border/60 bg-background text-sm disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {months.map((m) => (
+                {FISCAL_MONTH_OPTIONS.map((m) => (
                   <option key={m.value} value={m.value}>
                     {m.label}
                   </option>

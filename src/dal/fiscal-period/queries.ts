@@ -1,7 +1,7 @@
 import "server-only";
 
 import { and, eq, gte, lte, asc } from "drizzle-orm";
-import { fiscalPeriod } from "@/services/drizzle/schemas";
+import { fiscalPeriod, fiscalYear } from "@/services/drizzle/schemas";
 import type { Tx } from "@/services/drizzle";
 
 /**
@@ -55,4 +55,22 @@ export async function getFiscalPeriodsList(
     .from(fiscalPeriod)
     .where(eq(fiscalPeriod.organizationId, organizationId))
     .orderBy(asc(fiscalPeriod.startDate));
+}
+
+export async function getFiscalYearByLabel(
+  tx: Tx,
+  organizationId: string,
+  label: string,
+) {
+  const [row] = await tx
+    .select()
+    .from(fiscalYear)
+    .where(
+      and(
+        eq(fiscalYear.organizationId, organizationId),
+        eq(fiscalYear.label, label),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
 }

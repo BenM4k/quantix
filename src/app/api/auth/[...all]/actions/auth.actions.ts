@@ -6,6 +6,7 @@ import { signInService, signUpService } from "@/services/auth.service";
 import { onboardCompanyService } from "@/services/onboarding.service";
 import { Err, Ok, type Result } from "@/lib/server-utils";
 import { auth } from "@/services/better-auth/auth";
+import { checkLayeredRateLimit, extractClientIp } from "@/services/abuse/rate-limiter";
 
 import { signUpSchema, signInSchema, onboardingSchema } from "@/lib/validation/auth";
 
@@ -26,6 +27,19 @@ export async function signUpAction(
   }
 
   const requestHeaders = await headers();
+  const ip = extractClientIp(requestHeaders);
+  const rateLimit = await checkLayeredRateLimit(
+    "auth_sign_up",
+    ip,
+    result.data.email,
+  );
+  if (!rateLimit.allowed) {
+    return Err({
+      code: "RATE_LIMITED",
+      message: "Too many attempts. Please wait and try again.",
+    });
+  }
+
   return signUpService(result.data, requestHeaders);
 }
 
@@ -42,6 +56,19 @@ export async function signInAction(
   }
 
   const requestHeaders = await headers();
+  const ip = extractClientIp(requestHeaders);
+  const rateLimit = await checkLayeredRateLimit(
+    "auth_sign_in",
+    ip,
+    result.data.email,
+  );
+  if (!rateLimit.allowed) {
+    return Err({
+      code: "RATE_LIMITED",
+      message: "Too many attempts. Please wait and try again.",
+    });
+  }
+
   return signInService(result.data, requestHeaders);
 }
 

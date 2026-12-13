@@ -40,6 +40,9 @@ export const journalSourceTypeEnum = pgEnum("journal_source_type", [
   "adjustment",
   "stock_adjustment",
   "payroll",
+  "goods_receipt",
+  "vendor_bill",
+  "vendor_payment",
 ]);
 
 /* ============================================================
@@ -52,6 +55,8 @@ export const stockMovementTypeEnum = pgEnum("stock_movement_type", [
   "adjustment_out",
   "sale",
   "sale_reversal",
+  "purchase",
+  "purchase_reversal",
 ]);
 
 /* ============================================================
@@ -91,6 +96,25 @@ export const paymentMethodEnum = pgEnum("payment_method", [
 ]);
 
 /* ============================================================
+ * Purchasing & Accounts Payable
+ * ============================================================ */
+
+export const purchaseOrderStatusEnum = pgEnum("purchase_order_status", [
+  "draft",
+  "sent",
+  "partially_received",
+  "received",
+  "cancelled",
+]);
+
+export const vendorBillStatusEnum = pgEnum("vendor_bill_status", [
+  "unpaid",
+  "partial",
+  "paid",
+  "void",
+]);
+
+/* ============================================================
  * Audit
  * ============================================================ */
 
@@ -112,3 +136,5 @@ export type PaymentMethod = (typeof paymentMethodEnum.enumValues)[number];
 export type AuditAction = (typeof auditActionEnum.enumValues)[number];
 export type QuoteStatus = (typeof quoteStatusEnum.enumValues)[number];
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
+export type PurchaseOrderStatus = (typeof purchaseOrderStatusEnum.enumValues)[number];
+export type VendorBillStatus = (typeof vendorBillStatusEnum.enumValues)[number];

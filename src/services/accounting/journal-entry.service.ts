@@ -6,9 +6,11 @@ import { Err, Ok, type Result } from "@/lib/server-utils";
 import { createJournalEntry } from "@/dal/journal-entry/mutations";
 import {
   getJournalEntryWithLinesById,
+  getJournalEntryByIdempotencyKey,
   getReversalForEntry,
   calculateAccountBalance as dalCalculateAccountBalance,
 } from "@/dal/journal-entry/queries";
+import { insertAuditLog } from "@/dal/audit/mutations";
 import { getOpenPeriodForDate } from "@/dal/fiscal-period/queries";
 import { getLedgerAccountById } from "@/dal/ledger-account/queries";
 import { getNextSequenceNumber } from "@/dal/numbering-sequence/mutations";
@@ -24,13 +26,25 @@ export interface JournalLineParam {
 export interface CreateJournalEntryParams {
   entryDate: string;
   description: string;
-  sourceType?: "manual" | "invoice" | "payment" | "adjustment" | "stock_adjustment" | "payroll";
+  sourceType?:
+    | "manual"
+    | "invoice"
+    | "payment"
+    | "adjustment"
+    | "stock_adjustment"
+    | "payroll"
+    | "goods_receipt"
+    | "vendor_bill"
+    | "vendor_payment";
   sourceId?: string | null;
   reversalOfEntryId?: string | null;
+  idempotencyKey?: string | null;
   lines: JournalLineParam[];
 }
 
-export type JournalEntryResult = Result<any, { code: string; message: string }>;
+export type JournalEntryWithLines = Awaited<ReturnType<typeof createJournalEntry>>;
+
+export type JournalEntryResult = Result<JournalEntryWithLines, { code: string; message: string }>;
 
 /**
  * Core logic — operates inside a caller-owned transaction.
@@ -43,7 +57,22 @@ export async function createJournalEntryCore(
   params: CreateJournalEntryParams,
   userId: string,
 ): Promise<JournalEntryResult> {
-  const { lines, entryDate, description, sourceType = "manual", sourceId, reversalOfEntryId } = params;
+  const {
+    lines,
+    entryDate,
+    description,
+    sourceType = "manual",
+    sourceId,
+    reversalOfEntryId,
+    idempotencyKey,
+  } = params;
+
+  if (idempotencyKey) {
+    const existing = await getJournalEntryByIdempotencyKey(tx, companyId, idempotencyKey);
+    if (existing) {
+      return Ok(existing);
+    }
+  }
 
   // Step 1: Validate sum(lines.debit) === sum(lines.credit)
   const sumDebit = lines.reduce((s, l) => s + (l.debit || 0), 0);
@@ -106,6 +135,7 @@ export async function createJournalEntryCore(
     sourceType,
     sourceId: sourceId ?? null,
     reversalOfEntryId: reversalOfEntryId ?? null,
+    idempotencyKey: idempotencyKey ?? undefined,
     status: "posted",
     createdBy: userId,
     lines: lines.map((l, index) => ({
@@ -115,6 +145,20 @@ export async function createJournalEntryCore(
       description: l.description ?? null,
       lineOrder: index,
     })),
+  });
+
+  await insertAuditLog(tx, {
+    organizationId: companyId,
+    userId,
+    entityType: "journal_entry",
+    entityId: entry.id,
+    action: "create",
+    after: {
+      entryNumber,
+      entryDate,
+      sourceType,
+      reversalOfEntryId: reversalOfEntryId ?? null,
+    },
   });
 
   return Ok(entry);

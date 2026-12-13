@@ -97,6 +97,8 @@ export const journalEntry = pgTable(
 
     status: journalStatusEnum("status").notNull().default("posted"),
 
+    idempotencyKey: text("idempotency_key"),
+
     createdBy: text("created_by").notNull(),
 
     ...timestamps(),
@@ -108,6 +110,11 @@ export const journalEntry = pgTable(
     ),
 
     unique("journal_entry_org_id_unique").on(table.organizationId, table.id),
+
+    unique("journal_entry_org_idempotency_unique").on(
+      table.organizationId,
+      table.idempotencyKey,
+    ),
 
     index("journal_entry_org_date_idx").on(
       table.organizationId,

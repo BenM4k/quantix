@@ -223,12 +223,19 @@ export const stockAdjustment = pgTable(
 
     reason: text("reason").notNull(),
 
+    idempotencyKey: text("idempotency_key"),
+
     createdBy: text("created_by").notNull(),
 
     ...timestamps(),
   },
   (table) => [
     unique("stock_adjustment_org_id_unique").on(table.organizationId, table.id),
+
+    unique("stock_adjustment_org_idempotency_unique").on(
+      table.organizationId,
+      table.idempotencyKey,
+    ),
 
     index("stock_adjustment_org_idx").on(table.organizationId),
 

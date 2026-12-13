@@ -1,4 +1,6 @@
 allowBuilds:
+  '@parcel/watcher': set this to true or false
+  '@swc/core': set this to true or false
   esbuild: true
   protobufjs: true
   sharp: true
@@ -6,3 +8,6 @@ allowBuilds:
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+minimumReleaseAgeExclude:
+  - jsdom@31.3.0
+  - whatwg-url@17.3.2

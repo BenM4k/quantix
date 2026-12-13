@@ -1,6 +1,7 @@
-import { getSession } from "@/services/better-auth/session";
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { LandingHeader } from "@/features/landing/components/landing-header";
+import { AuthLandingHeader } from "@/features/landing/components/landing-auth-slots";
 import { LandingHero } from "@/features/landing/components/landing-hero";
 import { LandingCoreLoop } from "@/features/landing/components/landing-core-loop";
 import { LandingFeatureGrid } from "@/features/landing/components/landing-feature-grid";
@@ -17,32 +18,21 @@ export const metadata: Metadata = {
     "Quantix CD turns your everyday sales activity into trustworthy financial statements — automatically. No accounting knowledge required.",
 };
 
-export default async function LandingPage() {
-  const session = await getSession();
-  const isLoggedIn = !!session;
-  const activeOrganizationId = session?.session?.activeOrganizationId;
-
+export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#FAF9F6] dark:bg-stone-950 text-stone-900 dark:text-stone-100 flex flex-col selection:bg-orange-500/20 selection:text-orange-900">
-      <LandingHeader
-        isLoggedIn={isLoggedIn}
-        activeOrganizationId={activeOrganizationId}
-      />
+      <Suspense fallback={<LandingHeader isLoggedIn={false} />}>
+        <AuthLandingHeader />
+      </Suspense>
       <main className="flex-1">
-        <LandingHero
-          isLoggedIn={isLoggedIn}
-          activeOrganizationId={activeOrganizationId}
-        />
+        <LandingHero isLoggedIn={false} />
         <LandingCoreLoop />
         <LandingFeatureGrid />
         <LandingComparison />
         <LandingSecurity />
         <LandingPricing />
         <LandingFAQ />
-        <LandingCtaBanner
-          isLoggedIn={isLoggedIn}
-          activeOrganizationId={activeOrganizationId}
-        />
+        <LandingCtaBanner isLoggedIn={false} />
       </main>
       <LandingFooter />
     </div>

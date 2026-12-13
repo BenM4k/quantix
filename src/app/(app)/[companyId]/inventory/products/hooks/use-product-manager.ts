@@ -10,24 +10,15 @@ export function useProductManager(companyId: string, products: Product[]) {
   const searchParams = useSearchParams();
 
   const selectedProductId = searchParams.get("selected");
+  const selectedProduct = selectedProductId
+    ? products.find((p) => p.id === selectedProductId) ?? null
+    : null;
 
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
-  const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
   const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    if (selectedProductId) {
-      const found = products.find((p) => p.id === selectedProductId);
-      if (found) {
-        setSelectedProduct(found);
-      }
-    } else {
-      setSelectedProduct(null);
-    }
-  }, [selectedProductId, products]);
 
   const openCreateDialog = () => {
     setErrorMessage(null);
@@ -44,7 +35,6 @@ export function useProductManager(companyId: string, products: Product[]) {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("selected");
     router.push(`${pathname}?${params.toString()}`);
-    setSelectedProduct(null);
   };
 
   const handleCreateSubmit = (data: ProductInput) => {

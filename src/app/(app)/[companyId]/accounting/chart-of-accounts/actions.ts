@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { requireTenantContext } from "@/lib/require-tenant-context";
 import { Err, type Result } from "@/lib/server-utils";
 import {
@@ -39,6 +40,7 @@ export async function createAccountAction(
   );
 
   if (result.ok) {
+    updateTag(CACHE_TAGS.chartOfAccounts(ctx.value.organizationId));
     revalidatePath(`/${companyId}/accounting/chart-of-accounts`);
   }
 
@@ -71,6 +73,7 @@ export async function updateAccountAction(
   );
 
   if (result.ok) {
+    updateTag(CACHE_TAGS.chartOfAccounts(ctx.value.organizationId));
     revalidatePath(`/${companyId}/accounting/chart-of-accounts`);
   }
 

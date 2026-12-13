@@ -86,6 +86,7 @@ export async function getPaginatedInvoices(
       pdfUrl: invoice.pdfUrl,
       sentAt: invoice.sentAt,
       notes: invoice.notes,
+      idempotencyKey: invoice.idempotencyKey,
       createdBy: invoice.createdBy,
       createdAt: invoice.createdAt,
       updatedAt: invoice.updatedAt,
@@ -144,6 +145,7 @@ export async function getInvoiceDetailById(
       pdfUrl: invoice.pdfUrl,
       sentAt: invoice.sentAt,
       notes: invoice.notes,
+      idempotencyKey: invoice.idempotencyKey,
       createdBy: invoice.createdBy,
       createdAt: invoice.createdAt,
       updatedAt: invoice.updatedAt,
@@ -209,6 +211,18 @@ export async function getLedgerAccountByCode(
   return acc ?? null;
 }
 
+export async function getLedgerAccountByCodes(
+  tx: Tx,
+  organizationId: string,
+  codes: readonly string[],
+): Promise<LedgerAccount | null> {
+  for (const code of codes) {
+    const acc = await getLedgerAccountByCode(tx, organizationId, code);
+    if (acc) return acc;
+  }
+  return null;
+}
+
 export async function getPrimaryBankAccount(
   tx: Tx,
   organizationId: string,
@@ -250,4 +264,40 @@ export async function getPrimaryBankAccount(
     .limit(1);
 
   return fallback ?? null;
+}
+
+export async function getInvoiceByIdempotencyKey(
+  tx: Tx,
+  organizationId: string,
+  idempotencyKey: string,
+): Promise<Invoice | null> {
+  const [inv] = await tx
+    .select()
+    .from(invoice)
+    .where(
+      and(
+        eq(invoice.organizationId, organizationId),
+        eq(invoice.idempotencyKey, idempotencyKey),
+      ),
+    )
+    .limit(1);
+  return inv ?? null;
+}
+
+export async function getPaymentByIdempotencyKey(
+  tx: Tx,
+  organizationId: string,
+  idempotencyKey: string,
+): Promise<Payment | null> {
+  const [pmt] = await tx
+    .select()
+    .from(payment)
+    .where(
+      and(
+        eq(payment.organizationId, organizationId),
+        eq(payment.idempotencyKey, idempotencyKey),
+      ),
+    )
+    .limit(1);
+  return pmt ?? null;
 }

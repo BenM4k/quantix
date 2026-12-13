@@ -46,7 +46,9 @@ export async function createJournalEntry(
       entryDate: input.entryDate,
       memo: input.memo,
       sourceType: input.sourceType,
-      sourceId: input.sourceId,
+      sourceId: input.sourceId ?? undefined,
+      reversalOfEntryId: input.reversalOfEntryId ?? undefined,
+      idempotencyKey: input.idempotencyKey ?? undefined,
       status: input.status ?? "posted",
       createdBy: input.createdBy,
     })

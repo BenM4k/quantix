@@ -18,31 +18,37 @@ export function useUserManager(companyId: string, members: MemberWithUser[]) {
 
   const selectedMemberId = searchParams.get("selected");
   const activeTab = searchParams.get("tab") || "members";
+  const selectedMember = selectedMemberId
+    ? members.find((m) => m.id === selectedMemberId) ?? null
+    : null;
 
   const [isInviteOpen, setIsInviteOpen] = React.useState(false);
   const [inviteError, setInviteError] = React.useState<string | null>(null);
   const [isInvitePending, startInviteTransition] = React.useTransition();
 
-  const [selectedMember, setSelectedMember] = React.useState<MemberWithUser | null>(null);
   const [isSheetPending, startSheetTransition] = React.useTransition();
-  const [sheetRole, setSheetRole] = React.useState<string>("staff");
-  const [sheetMessage, setSheetMessage] = React.useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [roleOverride, setRoleOverride] = React.useState<{
+    memberId: string;
+    role: string;
+  } | null>(null);
+  const [sheetMessage, setSheetMessage] = React.useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = React.useState<string | null>(null);
 
   const [resendingId, setResendingId] = React.useState<string | null>(null);
   const [resendSuccessId, setResendSuccessId] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (selectedMemberId) {
-      const found = members.find((m) => m.id === selectedMemberId);
-      if (found) {
-        setSelectedMember(found);
-        setSheetRole(found.role);
-      }
-    } else {
-      setSelectedMember(null);
-    }
-  }, [selectedMemberId, members]);
+  const sheetRole =
+    selectedMember && roleOverride?.memberId === selectedMember.id
+      ? roleOverride.role
+      : selectedMember?.role ?? "staff";
+
+  const setSheetRole = (nextRole: string) => {
+    if (!selectedMember) return;
+    setRoleOverride({ memberId: selectedMember.id, role: nextRole });
+  };
 
   const openMemberSheet = (member: MemberWithUser) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -54,7 +60,7 @@ export function useUserManager(companyId: string, members: MemberWithUser[]) {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("selected");
     router.push(`${pathname}?${params.toString()}`);
-    setSelectedMember(null);
+    setRoleOverride(null);
   };
 
   const handleInviteSubmit = (data: InviteUserInput, resetForm: () => void) => {

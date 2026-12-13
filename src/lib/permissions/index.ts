@@ -1,11 +1,14 @@
+import { ROLE_PERMISSIONS } from "@/services/better-auth/permissions";
+
 /**
  * Synchronous/utility helper to check if a user with a role can perform an action.
  * Action format can be "resource:action" (e.g. "product:create", "user:invite", "warehouse:edit").
- * Pure TypeScript function safe for both Client and Server Components.
+ * Pure TypeScript function safe for both Client and Server Components, backed by the
+ * single-source-of-truth ROLE_PERMISSIONS map in `src/services/better-auth/permissions.ts`.
  */
 export function canX(
   userOrRole: { role?: string } | string | null | undefined,
-  company: { id: string } | null | undefined,
+  _company: { id: string } | null | undefined,
   action: string,
 ): boolean {
   if (!userOrRole) return false;
@@ -21,26 +24,20 @@ export function canX(
     act = "view";
   }
 
-  // Alias maps for ERP action names
+  // Normalize legacy resource & action aliases
   if (resource === "user") resource = "member";
-  if (resource === "warehouse") {
-    resource = "settings";
-    if (act === "edit") act = "update";
-  }
+  if (resource === "warehouse") resource = "settings";
+  if (resource === "journal_entry") resource = "journal";
+  if (resource === "vendor_bill") resource = "vendorBill";
+  if (resource === "purchase_order") resource = "purchaseOrder";
+  if (resource === "vendor_payment") resource = "vendorPayment";
+  if (act === "edit") act = "update";
 
-  // Owner/Admin check overrides if standard role string matches
-  if (role === "owner" || role === "admin") return true;
-  if (role === "accountant") {
-    if (resource === "member" || (resource === "settings" && act === "update")) return false;
-    return true;
-  }
+  const roleGrant = ROLE_PERMISSIONS[role];
+  if (!roleGrant) return false;
 
-  // Staff defaults
-  if (role === "staff") {
-    if (resource === "member" || resource === "settings") return false;
-    if (act === "delete" || act === "void") return false;
-    return true;
-  }
+  const allowedActions = roleGrant[resource];
+  if (!allowedActions) return false;
 
-  return false;
+  return allowedActions.includes(act);
 }

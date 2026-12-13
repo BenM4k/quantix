@@ -5,9 +5,12 @@ import { canX } from "@/lib/permissions";
 import { Err, Ok, type Result } from "@/lib/server-utils";
 import {
   getInvoiceDetailById,
-  getLedgerAccountByCode,
+  getPaymentByIdempotencyKey,
+  getLedgerAccountByCodes,
   getPrimaryBankAccount,
 } from "@/dal/invoices/queries";
+import { insertAuditLog } from "@/dal/audit/mutations";
+import { SYSTEM_GL_CODES } from "@/dal/ledger-account/mutations";
 import {
   insertPayment,
   getInvoicePaymentTotal,
@@ -21,6 +24,7 @@ export interface RecordPaymentInput {
   amount: number;
   paidAt?: string;
   method: "cash" | "bank_transfer" | "card" | "other";
+  idempotencyKey?: string | null;
 }
 
 export async function recordPaymentService(
@@ -40,6 +44,17 @@ export async function recordPaymentService(
 
   try {
     return await withTenantTransaction(companyId, async (tx) => {
+      if (input.idempotencyKey) {
+        const existingPayment = await getPaymentByIdempotencyKey(
+          tx,
+          companyId,
+          input.idempotencyKey,
+        );
+        if (existingPayment) {
+          return Ok(existingPayment);
+        }
+      }
+
       // 1. Validate invoice belongs to company and is not void
       const inv = await getInvoiceDetailById(tx, companyId, invoiceId);
       if (!inv) {
@@ -52,14 +67,17 @@ export async function recordPaymentService(
 
       const todayStr = input.paidAt || new Date().toISOString().split("T")[0];
 
-      // 2. Resolve Cash/Bank Account and Accounts Receivable (1100) Account
+      // 2. Resolve Cash/Bank Account and Accounts Receivable (1020 / legacy 1100) Account
       const bankAcc = await getPrimaryBankAccount(tx, companyId);
-      const arAcc = await getLedgerAccountByCode(tx, companyId, "1100");
+      const arAcc = await getLedgerAccountByCodes(tx, companyId, [
+        SYSTEM_GL_CODES.ACCOUNTS_RECEIVABLE,
+        "1100",
+      ]);
 
       if (!bankAcc || !arAcc) {
         return Err({
           code: "INVALID_INPUT",
-          message: "Bank Account or Accounts Receivable GL account (1100) not found.",
+          message: "Bank Account or Accounts Receivable GL account (1020/1100) not found.",
         });
       }
 
@@ -104,6 +122,7 @@ export async function recordPaymentService(
         amount: String(input.amount),
         method: input.method,
         journalEntryId: jeRes.value.id,
+        idempotencyKey: input.idempotencyKey ?? undefined,
         createdBy: userId,
       });
 
@@ -119,6 +138,20 @@ export async function recordPaymentService(
       }
 
       await updateInvoice(tx, companyId, invoiceId, { status: newStatus });
+
+      await insertAuditLog(tx, {
+        organizationId: companyId,
+        userId,
+        entityType: "payment",
+        entityId: pmt.id,
+        action: "create",
+        after: {
+          invoiceId,
+          amount: String(input.amount),
+          method: input.method,
+          invoiceStatus: newStatus,
+        },
+      });
 
       return Ok(pmt);
     });

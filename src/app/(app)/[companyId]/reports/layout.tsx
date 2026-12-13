@@ -1,7 +1,9 @@
-import React from "react";
+import React, { Suspense } from "react";
+import { getAuthContext } from "@/lib/auth-context";
 import { fetchReportsKpis } from "@/services/module-kpis/module-kpis.service";
 import { CategorySubNav } from "@/components/navigation/category-sub-nav";
 import { KpiCard } from "@/components/layout/kpi-card";
+import { ModuleHeaderSkeleton } from "@/components/layout/module-header-skeleton";
 import { DollarSign, Clock, Package, Users } from "lucide-react";
 
 interface ReportsLayoutProps {
@@ -17,28 +19,27 @@ const fmt = (v: number) =>
     maximumFractionDigits: 0,
   }).format(v);
 
-export default async function ReportsLayout({
-  children,
+async function AsyncReportsHeader({
   params,
-}: ReportsLayoutProps) {
+}: {
+  params: Promise<{ companyId: string }>;
+}) {
   const { companyId } = await params;
-
-  const { invoiceKpis, productKpis, customerKpis } = await fetchReportsKpis(companyId);
+  const { company } = await getAuthContext(companyId);
+  const { invoiceKpis, productKpis, customerKpis } = await fetchReportsKpis(company.id);
 
   const subNavItems = [
-    { label: "Overview", href: `/${companyId}/reports` },
-    { label: "Profit & Loss", href: `/${companyId}/reports/p-and-l` },
-    { label: "Balance Sheet", href: `/${companyId}/reports/balance-sheet` },
-    { label: "AR Aging", href: `/${companyId}/reports/ar-aging` },
-    { label: "Stock Valuation", href: `/${companyId}/reports/stock-valuation` },
+    { label: "Overview", href: `/${company.id}/reports` },
+    { label: "Profit & Loss", href: `/${company.id}/reports/p-and-l` },
+    { label: "Balance Sheet", href: `/${company.id}/reports/balance-sheet` },
+    { label: "AR Aging", href: `/${company.id}/reports/ar-aging` },
+    { label: "AP Aging", href: `/${company.id}/reports/ap-aging` },
+    { label: "Stock Valuation", href: `/${company.id}/reports/stock-valuation` },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Category Sub-Navigation */}
       <CategorySubNav items={subNavItems} />
-
-      {/* Category Neo-Morphic KPI Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           label="Total Collected Revenue"
@@ -75,8 +76,19 @@ export default async function ReportsLayout({
           iconClassName="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
         />
       </div>
+    </div>
+  );
+}
 
-      {/* Route Content */}
+export default function ReportsLayout({
+  children,
+  params,
+}: ReportsLayoutProps) {
+  return (
+    <div className="space-y-6">
+      <Suspense fallback={<ModuleHeaderSkeleton />}>
+        <AsyncReportsHeader params={params} />
+      </Suspense>
       <div>{children}</div>
     </div>
   );

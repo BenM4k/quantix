@@ -300,3 +300,24 @@ export async function getBatchProductStockSummaries(
   }
   return result;
 }
+
+/**
+ * Fetches all original "sale" stock ledger movements recorded for an invoice.
+ */
+export async function getInvoiceSaleMovements(
+  tx: Tx,
+  organizationId: string,
+  invoiceId: string,
+): Promise<StockLedgerEntry[]> {
+  return tx
+    .select()
+    .from(stockLedgerEntry)
+    .where(
+      and(
+        eq(stockLedgerEntry.organizationId, organizationId),
+        eq(stockLedgerEntry.sourceType, "invoice"),
+        eq(stockLedgerEntry.sourceId, invoiceId),
+        eq(stockLedgerEntry.movementType, "sale"),
+      ),
+    );
+}

@@ -1,10 +1,11 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { getAuthContext } from "@/lib/auth-context";
 import { getCompanySettingsService } from "@/services/company/settings.service";
 import { getMembersService, getPendingInvitationsService } from "@/services/user/user.service";
 import { getWarehouseService } from "@/services/warehouse/warehouse.service";
 import { CategorySubNav } from "@/components/navigation/category-sub-nav";
 import { KpiCard } from "@/components/layout/kpi-card";
+import { ModuleHeaderSkeleton } from "@/components/layout/module-header-skeleton";
 import { Building2, Users, Globe2, Warehouse } from "lucide-react";
 
 interface SettingsLayoutProps {
@@ -12,17 +13,20 @@ interface SettingsLayoutProps {
   params: Promise<{ companyId: string }>;
 }
 
-export default async function SettingsLayout({
-  children,
+async function AsyncSettingsHeader({
   params,
-}: SettingsLayoutProps) {
+}: {
+  params: Promise<{ companyId: string }>;
+}) {
   const { companyId } = await params;
-  const { company, role } = await getAuthContext();
+  const { company, role } = await getAuthContext(companyId);
 
-  const companyRes = await getCompanySettingsService(companyId, role);
-  const membersRes = await getMembersService(companyId, role, { page: 1, pageSize: 1 });
-  const invitesRes = await getPendingInvitationsService(companyId, role);
-  const warehouseRes = await getWarehouseService(companyId, role);
+  const [companyRes, membersRes, invitesRes, warehouseRes] = await Promise.all([
+    getCompanySettingsService(company.id, role),
+    getMembersService(company.id, role, { page: 1, pageSize: 1 }),
+    getPendingInvitationsService(company.id, role),
+    getWarehouseService(company.id, role),
+  ]);
 
   const profile = companyRes.ok ? companyRes.value.profile : null;
   const totalMembers = membersRes.ok ? membersRes.value.total : 0;
@@ -30,18 +34,15 @@ export default async function SettingsLayout({
   const warehouse = warehouseRes.ok ? warehouseRes.value : null;
 
   const subNavItems = [
-    { label: "Overview", href: `/${companyId}/settings` },
-    { label: "Company Profile", href: `/${companyId}/settings/company` },
-    { label: "Warehouse", href: `/${companyId}/settings/warehouse` },
-    { label: "Users & Access", href: `/${companyId}/settings/users` },
+    { label: "Overview", href: `/${company.id}/settings` },
+    { label: "Company Profile", href: `/${company.id}/settings/company` },
+    { label: "Warehouse", href: `/${company.id}/settings/warehouse` },
+    { label: "Users & Access", href: `/${company.id}/settings/users` },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Category Sub-Navigation */}
       <CategorySubNav items={subNavItems} />
-
-      {/* Category Neo-Morphic KPI Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           label="Organization"
@@ -77,8 +78,19 @@ export default async function SettingsLayout({
           iconClassName="bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
         />
       </div>
+    </div>
+  );
+}
 
-      {/* Route Content */}
+export default function SettingsLayout({
+  children,
+  params,
+}: SettingsLayoutProps) {
+  return (
+    <div className="space-y-6">
+      <Suspense fallback={<ModuleHeaderSkeleton />}>
+        <AsyncSettingsHeader params={params} />
+      </Suspense>
       <div>{children}</div>
     </div>
   );

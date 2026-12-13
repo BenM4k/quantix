@@ -1,9 +1,10 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { fetchProductKpis } from "@/services/module-kpis/module-kpis.service";
 import { getStockLedgerEntriesService } from "@/services/inventory/stock-ledger.service";
 import { getAuthContext } from "@/lib/auth-context";
 import { CategorySubNav } from "@/components/navigation/category-sub-nav";
 import { KpiCard } from "@/components/layout/kpi-card";
+import { ModuleHeaderSkeleton } from "@/components/layout/module-header-skeleton";
 import { Package, AlertTriangle, Layers, CheckCircle2 } from "lucide-react";
 
 interface OperationsLayoutProps {
@@ -11,28 +12,28 @@ interface OperationsLayoutProps {
   params: Promise<{ companyId: string }>;
 }
 
-export default async function OperationsLayout({
-  children,
+async function AsyncOperationsHeader({
   params,
-}: OperationsLayoutProps) {
+}: {
+  params: Promise<{ companyId: string }>;
+}) {
   const { companyId } = await params;
-  const { role } = await getAuthContext();
+  const { company, role } = await getAuthContext(companyId);
 
-  const productKpis = await fetchProductKpis(companyId);
-  const ledgerRes = await getStockLedgerEntriesService(companyId, role, { page: 1, pageSize: 1 });
+  const [productKpis, ledgerRes] = await Promise.all([
+    fetchProductKpis(company.id),
+    getStockLedgerEntriesService(company.id, role, { page: 1, pageSize: 1 }),
+  ]);
 
   const subNavItems = [
-    { label: "Overview", href: `/${companyId}/operations` },
-    { label: "Products", href: `/${companyId}/operations/products` },
-    { label: "Stock Ledger", href: `/${companyId}/operations/stock-ledger` },
+    { label: "Overview", href: `/${company.id}/operations` },
+    { label: "Products", href: `/${company.id}/operations/products` },
+    { label: "Stock Ledger", href: `/${company.id}/operations/stock-ledger` },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Category Sub-Navigation */}
       <CategorySubNav items={subNavItems} />
-
-      {/* Category Neo-Morphic KPI Cards Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           label="Total Products"
@@ -69,8 +70,19 @@ export default async function OperationsLayout({
           iconClassName="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
         />
       </div>
+    </div>
+  );
+}
 
-      {/* Route Content */}
+export default function OperationsLayout({
+  children,
+  params,
+}: OperationsLayoutProps) {
+  return (
+    <div className="space-y-6">
+      <Suspense fallback={<ModuleHeaderSkeleton />}>
+        <AsyncOperationsHeader params={params} />
+      </Suspense>
       <div>{children}</div>
     </div>
   );
