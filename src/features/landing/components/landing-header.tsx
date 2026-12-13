@@ -1,5 +1,4 @@
-import React from "react";
-import { HeaderScrollClient } from "./header-scroll-client";
+import { SiteHeader } from "./header/site-header";
 
 interface LandingHeaderProps {
   isLoggedIn: boolean;
@@ -11,7 +10,7 @@ export function LandingHeader({
   activeOrganizationId,
 }: LandingHeaderProps) {
   return (
-    <HeaderScrollClient
+    <SiteHeader
       isLoggedIn={isLoggedIn}
       activeOrganizationId={activeOrganizationId}
     />

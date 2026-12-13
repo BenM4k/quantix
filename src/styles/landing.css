@@ -1,0 +1,80 @@
+/* Editorial landing motion & architectural surface utilities — built strictly on brand tokens. */
+
+@keyframes landing-shimmer {
+  from {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  to {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+@keyframes landing-pulse-dot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--glow-orange);
+  }
+  50% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+/* Masked architectural hairline grid that fades cleanly from the top centre */
+.landing-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--border-hairline) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 75% 58% at 50% 0%, #000 28%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 58% at 50% 0%, #000 28%, transparent 78%);
+}
+
+/* Soft brand radial glow (no filter: blur) */
+.landing-glow {
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, var(--glow-orange) 0%, transparent 72%);
+}
+
+/* Specular horizontal edge accent for architectural stages */
+.landing-specular-line {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--primary) 50%, transparent 100%);
+  opacity: 0.45;
+}
+
+/* Subtle layered stage surface using existing card, background, and glow tokens */
+.landing-stage-bg {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, var(--glow-orange) 0%, transparent 70%),
+    linear-gradient(180deg, var(--card) 0%, var(--background) 100%);
+}
+
+/* Light sweep across primary CTAs on hover */
+.landing-shimmer {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.landing-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+  transform: translateX(-120%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.landing-shimmer:hover::after {
+  animation: landing-shimmer 0.9s ease-out;
+}
+
+.landing-pulse-dot {
+  animation: landing-pulse-dot 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-pulse-dot {
+    animation: none;
+  }
+}

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { useInView, useReducedMotion, animate } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { animate, useInView, useReducedMotion } from "framer-motion";
+import { cn } from "@/lib/utils";
 import { EASE_OUT_EXPO } from "./animate-on-enter";
 
 interface CountUpNumberProps {
@@ -22,47 +23,38 @@ function formatNumber(num: number, decimals: number): string {
     : Math.round(num).toLocaleString("en-US");
 }
 
+/** Zero-rerender count-up: renders final value on SSR/first paint and mutates DOM text directly. */
 export function CountUpNumber({
   value,
   prefix = "",
   suffix = "",
   decimals = 0,
   className,
-  duration = 0.8,
+  duration = 0.85,
 }: CountUpNumberProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const isInView = useInView(ref, { once: true, margin: "-40px" });
   const reduced = useReducedMotion();
-  const [displayValue, setDisplayValue] = useState(0);
 
   useEffect(() => {
-    if (reduced || !isInView) return;
+    const el = ref.current;
+    if (!el || reduced || !isInView) return;
 
-    const controls = animate(0, value, {
+    const controls = animate(value * 0.75, value, {
       duration,
       ease: EASE_OUT_EXPO,
       onUpdate: (latest) => {
-        setDisplayValue(latest);
+        el.textContent = `${prefix}${formatNumber(latest, decimals)}${suffix}`;
       },
     });
 
     return () => controls.stop();
-  }, [isInView, value, duration, reduced]);
-
-  if (reduced) {
-    return (
-      <span className={className}>
-        {prefix}
-        {formatNumber(value, decimals)}
-        {suffix}
-      </span>
-    );
-  }
+  }, [isInView, value, prefix, suffix, decimals, duration, reduced]);
 
   return (
-    <span ref={ref} className={className}>
+    <span ref={ref} className={cn("tabular-nums", className)}>
       {prefix}
-      {formatNumber(displayValue, decimals)}
+      {formatNumber(value, decimals)}
       {suffix}
     </span>
   );

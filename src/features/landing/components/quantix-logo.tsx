@@ -24,12 +24,12 @@ export function QuantixLogo({
       className={`inline-flex items-center gap-2.5 group transition-opacity hover:opacity-90 ${className}`}
     >
       <div
-        className={`${sizeMap[iconSize]} rounded-lg bg-primary flex items-center justify-center text-white font-bold shadow-sm shadow-primary/20 relative overflow-hidden shrink-0`}
+        className={`${sizeMap[iconSize]} rounded-lg bg-primary flex items-center justify-center text-primary-foreground font-bold shadow-sm shadow-primary/20 relative overflow-hidden shrink-0`}
       >
         <svg
           viewBox="0 0 24 24"
           fill="none"
-          className="w-5 h-5 text-white"
+          className="w-5 h-5"
           xmlns="http://www.w3.org/2000/svg"
         >
           <path
@@ -40,8 +40,8 @@ export function QuantixLogo({
         </svg>
       </div>
       {showText && (
-        <span className="font-bold text-lg tracking-tight text-stone-900 dark:text-stone-100">
-          Quantix <span className="font-semibold text-stone-600 dark:text-stone-400">CD</span>
+        <span className="font-bold text-lg tracking-tight text-foreground">
+          Quantix <span className="font-semibold text-muted-foreground">CD</span>
         </span>
       )}
     </Link>
