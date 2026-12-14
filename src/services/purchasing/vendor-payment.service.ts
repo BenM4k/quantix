@@ -69,10 +69,8 @@ export async function recordVendorPaymentService(
         });
       }
 
-      const [apAcc, bankAcc] = await Promise.all([
-        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.ACCOUNTS_PAYABLE]),
-        getPrimaryBankAccount(tx, companyId),
-      ]);
+      const apAcc = await getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.ACCOUNTS_PAYABLE]);
+      const bankAcc = await getPrimaryBankAccount(tx, companyId);
       if (!apAcc || !bankAcc) {
         return Err({
           code: "INVALID_INPUT",

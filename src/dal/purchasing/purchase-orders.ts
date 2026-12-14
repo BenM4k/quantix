@@ -108,47 +108,45 @@ export async function getPurchaseOrderById(
 
   if (!header) return undefined;
 
-  const [lines, receipts, grnLines] = await Promise.all([
-    tx
-      .select({
-        line: purchaseOrderLine,
-        productName: product.name,
-        productSku: product.sku,
-      })
-      .from(purchaseOrderLine)
-      .leftJoin(
-        product,
-        and(eq(product.id, purchaseOrderLine.productId), eq(product.organizationId, organizationId)),
-      )
-      .where(
-        and(
-          eq(purchaseOrderLine.organizationId, organizationId),
-          eq(purchaseOrderLine.purchaseOrderId, poId),
-        ),
-      )
-      .orderBy(asc(purchaseOrderLine.lineOrder)),
-    tx
-      .select({
-        receipt: goodsReceipt,
-        warehouseName: warehouse.name,
-      })
-      .from(goodsReceipt)
-      .leftJoin(
-        warehouse,
-        and(eq(warehouse.id, goodsReceipt.warehouseId), eq(warehouse.organizationId, organizationId)),
-      )
-      .where(
-        and(
-          eq(goodsReceipt.organizationId, organizationId),
-          eq(goodsReceipt.purchaseOrderId, poId),
-        ),
-      )
-      .orderBy(desc(goodsReceipt.createdAt)),
-    tx
-      .select()
-      .from(goodsReceiptLine)
-      .where(eq(goodsReceiptLine.organizationId, organizationId)),
-  ]);
+  const lines = await tx
+    .select({
+      line: purchaseOrderLine,
+      productName: product.name,
+      productSku: product.sku,
+    })
+    .from(purchaseOrderLine)
+    .leftJoin(
+      product,
+      and(eq(product.id, purchaseOrderLine.productId), eq(product.organizationId, organizationId)),
+    )
+    .where(
+      and(
+        eq(purchaseOrderLine.organizationId, organizationId),
+        eq(purchaseOrderLine.purchaseOrderId, poId),
+      ),
+    )
+    .orderBy(asc(purchaseOrderLine.lineOrder));
+  const receipts = await tx
+    .select({
+      receipt: goodsReceipt,
+      warehouseName: warehouse.name,
+    })
+    .from(goodsReceipt)
+    .leftJoin(
+      warehouse,
+      and(eq(warehouse.id, goodsReceipt.warehouseId), eq(warehouse.organizationId, organizationId)),
+    )
+    .where(
+      and(
+        eq(goodsReceipt.organizationId, organizationId),
+        eq(goodsReceipt.purchaseOrderId, poId),
+      ),
+    )
+    .orderBy(desc(goodsReceipt.createdAt));
+  const grnLines = await tx
+    .select()
+    .from(goodsReceiptLine)
+    .where(eq(goodsReceiptLine.organizationId, organizationId));
 
   return {
     ...header.po,

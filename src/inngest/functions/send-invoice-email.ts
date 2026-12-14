@@ -21,11 +21,9 @@ export const sendInvoiceEmail = inngest.createFunction(
 
     const payload = await step.run("load-invoice-for-email", async () => {
       return withTenantTransaction(companyId, async (tx) => {
-        const [inv, org, profile] = await Promise.all([
-          getInvoiceDetailById(tx, companyId, invoiceId),
-          getOrganizationById(tx, companyId),
-          getCompanyProfile(tx, companyId),
-        ]);
+        const inv = await getInvoiceDetailById(tx, companyId, invoiceId);
+        const org = await getOrganizationById(tx, companyId);
+        const profile = await getCompanyProfile(tx, companyId);
 
         return {
           inv,

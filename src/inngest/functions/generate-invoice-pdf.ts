@@ -22,11 +22,9 @@ export const generateInvoicePdf = inngest.createFunction(
 
     const invoiceData = await step.run("load-invoice", async () => {
       return withTenantTransaction(companyId, async (tx) => {
-        const [inv, org, profile] = await Promise.all([
-          getInvoiceDetailById(tx, companyId, invoiceId),
-          getOrganizationById(tx, companyId),
-          getCompanyProfile(tx, companyId),
-        ]);
+        const inv = await getInvoiceDetailById(tx, companyId, invoiceId);
+        const org = await getOrganizationById(tx, companyId);
+        const profile = await getCompanyProfile(tx, companyId);
 
         return {
           inv,

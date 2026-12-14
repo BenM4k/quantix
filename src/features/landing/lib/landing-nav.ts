@@ -16,7 +16,5 @@ export function getPrimaryCtaHref(
   activeOrganizationId?: string | null,
 ): string {
   if (!isLoggedIn) return "/sign-up";
-  return activeOrganizationId
-    ? `/${activeOrganizationId}/inventory/products`
-    : "/profile";
+  return activeOrganizationId ? "/app" : "/app/dashboard";
 }

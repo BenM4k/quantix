@@ -19,6 +19,7 @@ import * as schema from "@/services/drizzle/schemas";
 import { nextCookies } from "better-auth/next-js";
 import { inngest } from "@/lib/inngest";
 import { logger } from "@/lib/logger";
+import { getDefaultOrganizationIdForUser } from "@/dal/auth/queries";
 
 if (
   process.env.NODE_ENV === "production" &&
@@ -67,6 +68,7 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: true,
+    autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
       const customUrl = url.replace("/api/auth/verify-email", "/confirm-email");
       const payload = {
@@ -86,6 +88,25 @@ export const auth = betterAuth({
         });
         await resend.emails.send(payload);
       }
+    },
+  },
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (sessionData) => {
+          if (sessionData.activeOrganizationId) return;
+          const defaultOrgId = await getDefaultOrganizationIdForUser(
+            sessionData.userId,
+          );
+          if (!defaultOrgId) return;
+          return {
+            data: {
+              ...sessionData,
+              activeOrganizationId: defaultOrgId,
+            },
+          };
+        },
+      },
     },
   },
   plugins: [

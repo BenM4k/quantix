@@ -37,11 +37,9 @@ export async function getDashboardPageDataService(
   );
 
   return withTenantTransaction(organizationId, async (tx) => {
-    const [org, profile, stats] = await Promise.all([
-      getOrganizationById(tx, organizationId),
-      getCompanyProfile(tx, organizationId),
-      getDashboardStats(tx, organizationId),
-    ]);
+    const org = await getOrganizationById(tx, organizationId);
+    const profile = await getCompanyProfile(tx, organizationId);
+    const stats = await getDashboardStats(tx, organizationId);
 
     return { org, profile, stats };
   });

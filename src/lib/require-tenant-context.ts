@@ -1,7 +1,10 @@
 import "server-only";
 
-import { headers } from "next/headers";
-import { auth } from "@/services/better-auth/auth";
+import {
+  getDefaultOrganizationIdForUser,
+  getUserMembershipForOrganization,
+  setSessionActiveOrganization,
+} from "@/dal/auth/queries";
 import { requireSession } from "@/services/better-auth/session";
 import { Err, Ok, type Result } from "@/lib/server-utils";
 
@@ -34,18 +37,8 @@ export type TenantContextError =
  *
  * Validates:
  *  1. User is authenticated (has a valid session).
- *  2. User has an active organization set on their session.
+ *  2. User has an active organization (or falls back to their first membership).
  *  3. User is an active member of that organization (fetches their role).
- *
- * Returns Ok<TenantContext> with { userId, organizationId, role }, or
- * a typed Err describing exactly what was missing.
- *
- * Usage in a server action:
- *
- *   const ctx = await requireTenantContext();
- *   if (!ctx.ok) return ctx;
- *   const { userId, organizationId, role } = ctx.value;
- *   // now safe to call withTenantTransaction(organizationId, ...)
  */
 export async function requireTenantContext(): Promise<
   Result<TenantContext, TenantContextError>
@@ -57,34 +50,39 @@ export async function requireTenantContext(): Promise<
   }
 
   const { user, session } = sessionResult.value;
-  const organizationId = session.activeOrganizationId;
+  let organizationId = session.activeOrganizationId ?? null;
+  let membership = organizationId
+    ? await getUserMembershipForOrganization(user.id, organizationId)
+    : null;
 
-  if (!organizationId) {
+  if (!organizationId || !membership) {
+    const fallbackOrgId = await getDefaultOrganizationIdForUser(user.id);
+    if (fallbackOrgId) {
+      const fallbackMembership = await getUserMembershipForOrganization(
+        user.id,
+        fallbackOrgId,
+      );
+      if (fallbackMembership) {
+        await setSessionActiveOrganization(session.id, fallbackOrgId);
+        organizationId = fallbackOrgId;
+        membership = fallbackMembership;
+      }
+    }
+  }
+
+  if (!membership) {
+    if (session.activeOrganizationId) {
+      await setSessionActiveOrganization(session.id, null);
+    }
     return Err({
       code: "NO_ACTIVE_ORGANIZATION",
       message: "No active organization selected",
     });
   }
 
-  // Fetch the active member record server-side to get the org-scoped role.
-  // This is the authoritative source — not a value from the session payload
-  // or from client-supplied input.
-  const requestHeaders = await headers();
-
-  const member = await auth.api.getActiveMember({
-    headers: requestHeaders,
-  });
-
-  if (!member) {
-    return Err({
-      code: "NOT_A_MEMBER",
-      message: "User is not a member of the active organization",
-    });
-  }
-
   return Ok({
     userId: user.id,
-    organizationId,
-    role: member.role,
+    organizationId: membership.organizationId,
+    role: membership.role,
   });
 }

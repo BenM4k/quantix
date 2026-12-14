@@ -87,11 +87,9 @@ export function InvoiceListRow({
 export function InvoiceDetailPanel({
   inv,
   currency,
-  orgId,
 }: {
   inv: RecentInvoice | null;
   currency: string;
-  orgId: string;
 }) {
   const s = inv
     ? (INVOICE_STATUS_STYLES[inv.status] ?? INVOICE_STATUS_STYLES.draft)
@@ -155,7 +153,7 @@ export function InvoiceDetailPanel({
       </div>
 
       <Link
-        href={`/${orgId}/sales/invoices`}
+        href="/app/sales/invoices"
         className="relative z-10 mt-auto flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-primary transition-colors hover:bg-white/90"
       >
         View Full Invoice

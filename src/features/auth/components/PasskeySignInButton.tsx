@@ -25,7 +25,7 @@ export default function PasskeySignInButton() {
         return;
       }
 
-      router.push(getSafeCallbackUrl("/dashboard"));
+      router.push(getSafeCallbackUrl("/app/dashboard"));
       router.refresh();
     });
   };

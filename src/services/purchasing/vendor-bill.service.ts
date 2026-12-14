@@ -136,13 +136,11 @@ export async function createVendorBillService(
         });
       }
 
-      const [apAcc, invAcc, taxAcc, cogsAcc, defaultExpenseAcc] = await Promise.all([
-        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.ACCOUNTS_PAYABLE]),
-        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.INVENTORY, "1300"]),
-        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.TAX_PAYABLE, "2200"]),
-        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.COGS, "5000"]),
-        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.GENERAL_EXPENSE]),
-      ]);
+      const apAcc = await getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.ACCOUNTS_PAYABLE]);
+      const invAcc = await getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.INVENTORY, "1300"]);
+      const taxAcc = await getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.TAX_PAYABLE, "2200"]);
+      const cogsAcc = await getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.COGS, "5000"]);
+      const defaultExpenseAcc = await getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.GENERAL_EXPENSE]);
       const grniAcc = await ensureGrniAccount(tx, companyId);
 
       if (!apAcc || !invAcc || !defaultExpenseAcc || !cogsAcc) {

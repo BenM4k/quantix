@@ -111,28 +111,26 @@ export async function getVendorBillById(
 
   if (!header) return undefined;
 
-  const [lines, payments] = await Promise.all([
-    tx
-      .select()
-      .from(vendorBillLine)
-      .where(
-        and(
-          eq(vendorBillLine.organizationId, organizationId),
-          eq(vendorBillLine.vendorBillId, billId),
-        ),
-      )
-      .orderBy(asc(vendorBillLine.lineOrder)),
-    tx
-      .select()
-      .from(vendorPayment)
-      .where(
-        and(
-          eq(vendorPayment.organizationId, organizationId),
-          eq(vendorPayment.vendorBillId, billId),
-        ),
-      )
-      .orderBy(desc(vendorPayment.paidAt)),
-  ]);
+  const lines = await tx
+    .select()
+    .from(vendorBillLine)
+    .where(
+      and(
+        eq(vendorBillLine.organizationId, organizationId),
+        eq(vendorBillLine.vendorBillId, billId),
+      ),
+    )
+    .orderBy(asc(vendorBillLine.lineOrder));
+  const payments = await tx
+    .select()
+    .from(vendorPayment)
+    .where(
+      and(
+        eq(vendorPayment.organizationId, organizationId),
+        eq(vendorPayment.vendorBillId, billId),
+      ),
+    )
+    .orderBy(desc(vendorPayment.paidAt));
 
   return {
     ...header.bill,

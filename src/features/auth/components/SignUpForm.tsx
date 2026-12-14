@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { signUpFormSchema, type SignUpFormInput } from "@/lib/validation/auth";
 import { useSignUp } from "@/features/auth/hooks/use-sign-up";
+import { CallbackLink } from "@/features/auth/components/CallbackLink";
 import {
-  AppleIcon,
-  GoogleIcon,
   SIGN_UP_INPUT_CLASS,
   SignUpPasswordFields,
 } from "@/features/auth/components/SignUpFormFields";
@@ -36,32 +34,6 @@ export default function SignUpForm() {
         <p className="mt-1 text-sm text-muted-foreground">
           Get started with your ERP tenant
         </p>
-      </div>
-
-      <div className="mb-8 flex flex-col gap-3">
-        <button
-          type="button"
-          className="glass-subtle flex w-full items-center justify-center gap-3 rounded-xl border border-[var(--glass-border)] py-2.5 text-sm font-medium text-foreground transition-all duration-200 hover:-translate-y-px hover:border-primary/30"
-        >
-          <GoogleIcon />
-          Continue with Google
-        </button>
-        <button
-          type="button"
-          disabled
-          aria-disabled="true"
-          title="Coming soon"
-          className="glass-subtle flex w-full cursor-not-allowed items-center justify-center gap-3 rounded-xl border border-[var(--glass-border)] py-2.5 text-sm font-medium text-muted-foreground/40 opacity-40"
-        >
-          <AppleIcon />
-          Continue with Apple
-        </button>
-      </div>
-
-      <div className="mb-8 flex items-center gap-3">
-        <div className="h-px flex-1 bg-[var(--glass-border)]" />
-        <span className="text-xs uppercase tracking-wider text-muted-foreground/60">or</span>
-        <div className="h-px flex-1 bg-[var(--glass-border)]" />
       </div>
 
       <form onSubmit={handleSubmit(handleSignUp)} className="space-y-6">
@@ -116,9 +88,9 @@ export default function SignUpForm() {
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Already have an account?{" "}
-        <Link href="/sign-in" className="font-medium text-primary transition-opacity hover:opacity-80">
+        <CallbackLink href="/sign-in" className="font-medium text-primary transition-opacity hover:opacity-80">
           Sign In
-        </Link>
+        </CallbackLink>
       </p>
     </div>
   );

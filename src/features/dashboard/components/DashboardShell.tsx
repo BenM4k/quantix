@@ -2,13 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Clock, DollarSign, FileText, Plus, ShoppingCart } from "lucide-react";
+import { DollarSign, FileText, Package, Plus, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DashboardStats } from "@/dal/dashboard/queries";
-import {
-  fmt,
-  fmtShort,
-} from "@/features/dashboard/components/dashboard-formatters";
+import { fmtShort } from "@/features/dashboard/components/dashboard-formatters";
 import { KpiCard } from "@/features/dashboard/components/dashboard-kpi-card";
 import {
   InvoiceDetailPanel,
@@ -25,7 +22,7 @@ interface DashboardShellProps {
 
 export function DashboardShell({
   stats,
-  org,
+  org: _org,
   profile,
   userName,
 }: DashboardShellProps) {
@@ -62,7 +59,7 @@ export function DashboardShell({
           </p>
         </div>
         <Link
-          href={`/${org.id}/sales/invoices`}
+          href="/app/sales/invoices"
           className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-opacity hover:opacity-90"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -74,22 +71,19 @@ export function DashboardShell({
         <KpiCard
           label="Total Revenue"
           value={fmtShort(stats.totalRevenue, currency)}
-          trend={8.2}
           icon={DollarSign}
           variant="bar"
         />
         <KpiCard
-          label="Due This Month"
-          value={fmt(stats.openInvoiceCount * 2450, currency)}
-          trend={12.5}
+          label="Open Invoices"
+          value={stats.openInvoiceCount.toString()}
           icon={FileText}
           variant="image"
         />
         <KpiCard
-          label="Avg. Payment Time"
-          value={`${Math.max(8, 30 - stats.openOrderCount)} days`}
-          trend={-2}
-          icon={Clock}
+          label="Active Products"
+          value={stats.productCount.toString()}
+          icon={Package}
           variant="line"
         />
         <KpiCard
@@ -97,7 +91,8 @@ export function DashboardShell({
           value={stats.openOrderCount.toString()}
           icon={ShoppingCart}
           variant="actions"
-          actionHref={`/${org.id}/sales/orders`}
+          actionHref="/app/sales/orders"
+          actionLabel="View sales orders"
         />
       </div>
 
@@ -163,7 +158,6 @@ export function DashboardShell({
             <InvoiceDetailPanel
               inv={selectedInvoice}
               currency={currency}
-              orgId={org.id}
             />
           </div>
         </div>

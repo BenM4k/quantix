@@ -43,7 +43,7 @@ export function ProfileOrganizationsSection({
           </p>
         </div>
 
-        <Button onClick={() => router.push("/onboarding")} className="flex items-center gap-2">
+        <Button onClick={() => router.push("/onboarding?new=1")} className="flex items-center gap-2">
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Create Organization</span>
         </Button>
@@ -58,7 +58,7 @@ export function ProfileOrganizationsSection({
               You are not a member of any company yet.
             </p>
           </div>
-          <Button onClick={() => router.push("/onboarding")} variant="outline" size="sm">
+          <Button onClick={() => router.push("/onboarding?new=1")} variant="outline" size="sm">
             Go to Onboarding
           </Button>
         </div>
@@ -98,7 +98,7 @@ export function ProfileOrganizationsSection({
                   {isActive ? (
                     <Button
                       size="sm"
-                      onClick={() => router.push(`/${org.id}/inventory/products`)}
+                      onClick={() => router.push("/app")}
                       className="flex items-center gap-1.5"
                     >
                       <span>Open Workspace</span>

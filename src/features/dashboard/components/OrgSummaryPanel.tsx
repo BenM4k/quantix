@@ -110,19 +110,19 @@ export function OrgSummaryPanel({
           icon={FileText}
           label="Open Invoices"
           value={stats.openInvoiceCount}
-          href={`/${org.id}/sales/invoices`}
+          href="/app/sales/invoices"
         />
         <QuickStat
           icon={Package}
           label="Open Orders"
           value={stats.openOrderCount}
-          href={`/${org.id}/sales/orders`}
+          href="/app/sales/orders"
         />
         <QuickStat
           icon={Users}
           label="Active Products"
           value={stats.productCount}
-          href={`/${org.id}/inventory/products`}
+          href="/app/operations/products"
         />
       </div>
     </div>

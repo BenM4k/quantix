@@ -39,3 +39,11 @@
   background: rgba(227, 80, 47, 0.18);
   color: var(--neutral-900);
 }
+
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

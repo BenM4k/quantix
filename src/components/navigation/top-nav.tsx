@@ -3,16 +3,14 @@
 import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Menu, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { setActiveCompanyAction } from "@/app/profile/actions";
 import { signOutAction } from "@/app/api/auth/[...all]/actions/auth.actions";
-import { cn } from "@/lib/utils";
-import {
-  getNavCategories,
-  type TopNavProps,
-} from "@/components/navigation/top-nav-config";
+import type { TopNavProps } from "@/components/navigation/app-nav-config";
+import { useAppShell } from "@/components/navigation/app-shell-context";
 import { TopNavOrgSwitcher } from "@/components/navigation/top-nav-org-switcher";
 import { TopNavUserMenu } from "@/components/navigation/top-nav-user-menu";
 
@@ -26,14 +24,14 @@ const TopNavCommandPalette = dynamic(
 
 export function TopNav({ company, user, role, organizations }: TopNavProps) {
   const router = useRouter();
-  const pathname = usePathname();
+  const { setMobileOpen } = useAppShell();
   const [openCommand, setOpenCommand] = React.useState(false);
   const [isSwitching, startSwitchTransition] = React.useTransition();
   const [isLoggingOut, startLogoutTransition] = React.useTransition();
 
   React.useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setOpenCommand((open) => !open);
       }
@@ -47,7 +45,6 @@ export function TopNav({ company, user, role, organizations }: TopNavProps) {
     startSwitchTransition(async () => {
       const res = await setActiveCompanyAction(orgId);
       if (res.ok) {
-        router.push(`/${orgId}`);
         router.refresh();
       }
     });
@@ -63,20 +60,28 @@ export function TopNav({ company, user, role, organizations }: TopNavProps) {
     });
   };
 
-  const navCategories = getNavCategories(company.id, pathname);
-
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/85 px-4 py-4 backdrop-blur-md transition-all sm:px-6 sm:py-5 lg:px-8">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <Link href="/" className="group flex shrink-0 items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md transition-transform group-hover:scale-105">
-                <span className="text-sm font-black tracking-tighter">QX</span>
-              </div>
-              <span className="hidden text-base font-black tracking-tight text-foreground md:inline-block">
-                Quantix
-              </span>
+      <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/85 px-4 backdrop-blur-md transition-all sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+              className="border-border/80 bg-card text-foreground shadow-xs hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary/40 lg:hidden"
+            >
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            </Button>
+
+            <Link
+              href="/app"
+              aria-label="Quantix home"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm lg:hidden"
+            >
+              <span className="text-xs font-black tracking-tighter">QX</span>
             </Link>
 
             <TopNavOrgSwitcher
@@ -87,40 +92,21 @@ export function TopNav({ company, user, role, organizations }: TopNavProps) {
             />
           </div>
 
-          <nav className="hidden items-center rounded-full border border-primary/25 bg-primary/30 p-1.5 text-foreground shadow-md backdrop-blur-md lg:flex">
-            {navCategories.map((cat) => {
-              const Icon = cat.icon;
-              return (
-                <Link
-                  key={cat.id}
-                  href={cat.href}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition-all duration-150",
-                    cat.isActive
-                      ? "bg-primary font-bold text-primary-foreground shadow-sm"
-                      : "text-foreground/80 hover:bg-primary/20 hover:text-foreground",
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{cat.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <button
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setOpenCommand(true)}
               aria-label="Open command search"
-              className="flex cursor-pointer items-center gap-2 rounded-xl border border-border/80 bg-card px-3 py-2 text-xs text-muted-foreground shadow-xs transition-all hover:bg-muted/60"
+              className="gap-2 border-border/80 bg-card px-2.5 text-xs font-normal text-muted-foreground shadow-xs hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 sm:px-3"
             >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline-block">Search...</span>
-              <kbd className="hidden h-4.5 items-center gap-0.5 rounded border border-border bg-muted px-1 font-mono text-[9px] font-medium text-muted-foreground sm:inline-flex">
-                ⌘K
+              <kbd className="hidden h-5 items-center rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground sm:inline-flex">
+                Ctrl+K
               </kbd>
-            </button>
+            </Button>
 
             <ThemeToggle />
 
@@ -132,34 +118,10 @@ export function TopNav({ company, user, role, organizations }: TopNavProps) {
             />
           </div>
         </div>
-
-        <div className="no-scrollbar mt-2.5 flex overflow-x-auto pt-1 pb-0.5 lg:hidden">
-          <nav className="mx-auto flex items-center rounded-full border border-primary/25 bg-primary/30 p-1 text-foreground shadow-md backdrop-blur-md">
-            {navCategories.map((cat) => {
-              const Icon = cat.icon;
-              return (
-                <Link
-                  key={cat.id}
-                  href={cat.href}
-                  className={cn(
-                    "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all duration-150",
-                    cat.isActive
-                      ? "bg-primary font-bold text-primary-foreground shadow-sm"
-                      : "text-foreground/80 hover:text-foreground",
-                  )}
-                >
-                  <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span>{cat.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
       </header>
 
       {openCommand && (
         <TopNavCommandPalette
-          companyId={company.id}
           open={openCommand}
           onOpenChange={setOpenCommand}
         />

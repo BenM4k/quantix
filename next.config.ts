@@ -36,6 +36,15 @@ const nextConfig: NextConfig = {
   experimental: {
     exposeTestingApiInProductionBuild: process.env.EXPOSE_TESTING_API === "1",
   },
+  async redirects() {
+    return [
+      {
+        source: "/dashboard",
+        destination: "/app/dashboard",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

@@ -15,7 +15,7 @@ export function useOnboarding() {
       if (!res.ok) {
         setServerError(res.error.message);
       } else {
-        router.push("/dashboard");
+        router.push("/app/dashboard");
         router.refresh();
       }
     });

@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { signInSchema, type SignInInput } from "@/lib/validation/auth";
 import { useSignIn } from "@/features/auth/hooks/use-sign-in";
 import PasskeySignInButton from "@/features/auth/components/PasskeySignInButton";
+import { CallbackLink } from "@/features/auth/components/CallbackLink";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 
@@ -16,8 +17,11 @@ const labelClass =
   "text-xs font-medium text-muted-foreground uppercase tracking-wider";
 
 export default function SignInForm() {
-  const { isPending, serverError, handleSignIn } = useSignIn();
+  const { isPending, serverError, errorCode, handleSignIn } = useSignIn();
   const [showPassword, setShowPassword] = useState(false);
+  const needsEmailVerification =
+    errorCode === "EMAIL_NOT_VERIFIED" ||
+    (serverError ? /verify/i.test(serverError) : false);
 
   const {
     register,
@@ -51,9 +55,20 @@ export default function SignInForm() {
 
       <form onSubmit={handleSubmit(handleSignIn)} noValidate className="space-y-6">
         {serverError && (
-          <p role="alert" className="text-xs text-destructive">
-            {serverError}
-          </p>
+          <div role="alert" className="space-y-1 text-xs text-destructive">
+            <p>{serverError}</p>
+            {needsEmailVerification && (
+              <p className="text-muted-foreground">
+                Need a new link?{" "}
+                <CallbackLink
+                  href="/confirm-email"
+                  className="font-medium text-primary hover:underline"
+                >
+                  Resend verification email
+                </CallbackLink>
+              </p>
+            )}
+          </div>
         )}
 
         <div className="space-y-1">
@@ -148,12 +163,12 @@ export default function SignInForm() {
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Don&apos;t have an account?{" "}
-        <Link
+        <CallbackLink
           href="/sign-up"
           className="font-medium text-primary hover:opacity-80 transition-opacity"
         >
           Sign Up
-        </Link>
+        </CallbackLink>
       </p>
     </div>
   );

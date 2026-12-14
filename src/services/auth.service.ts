@@ -1,6 +1,8 @@
 import "server-only";
 
 import { auth } from "@/services/better-auth/auth";
+import { resolveAuthOrigins } from "@/services/better-auth/auth-origins";
+import { normalizeSafeCallback } from "@/features/auth/utils/safe-callback";
 import { Err, Ok, type Result } from "@/lib/server-utils";
 
 export type AuthActionResult = Result<{ success: boolean }, { code: string; message: string }>;
@@ -9,6 +11,7 @@ export type SignUpInput = {
   email: string;
   password: string;
   name: string;
+  callbackURL?: string;
 };
 
 export type SignInInput = {
@@ -21,11 +24,17 @@ export async function signUpService(
   requestHeaders: Headers,
 ): Promise<AuthActionResult> {
   try {
+    const safeCallback = normalizeSafeCallback(input.callbackURL);
+    const resolvedCallbackUrl = safeCallback
+      ? `${resolveAuthOrigins().baseURL}${safeCallback}`
+      : undefined;
+
     const response = await auth.api.signUpEmail({
       body: {
         email: input.email,
         password: input.password,
         name: input.name,
+        ...(resolvedCallbackUrl ? { callbackURL: resolvedCallbackUrl } : {}),
       },
       headers: requestHeaders,
     });
@@ -65,19 +74,6 @@ export async function signInService(
         code: "SIGN_IN_FAILED",
         message: "Sign in failed to return a response.",
       });
-    }
-
-    // Check if user has an existing company and set it as active
-    try {
-      const userOrgs = await auth.api.listOrganizations({ headers: requestHeaders });
-      if (userOrgs && userOrgs.length > 0) {
-        await auth.api.setActiveOrganization({
-          body: { organizationId: userOrgs[0].id },
-          headers: requestHeaders,
-        });
-      }
-    } catch {
-      // Ignore fallback if list/set fails
     }
 
     return Ok({ success: true });

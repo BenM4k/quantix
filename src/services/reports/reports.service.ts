@@ -448,10 +448,8 @@ export async function getStockValuationService(
 
   try {
     return await withTenantTransaction(companyId, async (tx) => {
-      const [rows, glRows] = await Promise.all([
-        getStockValuationRows(tx, companyId),
-        getAccountBalancesAsOf(tx, companyId, asOfDate),
-      ]);
+      const rows = await getStockValuationRows(tx, companyId);
+      const glRows = await getAccountBalancesAsOf(tx, companyId, asOfDate);
 
       const items: StockValuationItem[] = rows.map((r) => {
         const totalValue = roundMoney(r.quantityOnHand * r.averageCost);
@@ -503,10 +501,8 @@ export async function getReportCompanyMetaService(
   companyId: string,
 ): Promise<{ companyName: string; baseCurrency: string }> {
   return withTenantTransaction(companyId, async (tx) => {
-    const [org, profile] = await Promise.all([
-      getOrganizationById(tx, companyId),
-      getCompanyProfile(tx, companyId),
-    ]);
+    const org = await getOrganizationById(tx, companyId);
+    const profile = await getCompanyProfile(tx, companyId);
     return {
       companyName: org?.name ?? "Quantix",
       baseCurrency: profile?.baseCurrency ?? "USD",

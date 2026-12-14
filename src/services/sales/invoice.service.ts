@@ -275,13 +275,11 @@ export async function createInvoiceService(
 
       // 8. Resolve GL Accounts for 4-line journal entry:
       // AR (1020 / legacy 1100), Sales Revenue (4010 / 4000), Tax Payable (2020 / 2200), COGS (5020 / 5000), Inventory (1030 / 1300)
-      const [arAcc, revAcc, taxAcc, cogsAcc, invAcc] = await Promise.all([
-        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.ACCOUNTS_RECEIVABLE, "1100"]),
-        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.SALES_REVENUE, "4000"]),
-        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.TAX_PAYABLE, "2200"]),
-        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.COGS, "5000"]),
-        getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.INVENTORY, "1300"]),
-      ]);
+      const arAcc = await getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.ACCOUNTS_RECEIVABLE, "1100"]);
+      const revAcc = await getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.SALES_REVENUE, "4000"]);
+      const taxAcc = await getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.TAX_PAYABLE, "2200"]);
+      const cogsAcc = await getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.COGS, "5000"]);
+      const invAcc = await getLedgerAccountByCodes(tx, companyId, [SYSTEM_GL_CODES.INVENTORY, "1300"]);
 
       if (!arAcc || !revAcc || !taxAcc || !cogsAcc || !invAcc) {
         return Err({

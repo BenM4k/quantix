@@ -2,6 +2,21 @@
 -- Purchasing & Accounts Payable: RLS & CHECK Constraints
 -- ============================================================
 
+CREATE OR REPLACE FUNCTION current_organization_id()
+RETURNS text
+LANGUAGE sql
+STABLE
+AS $$
+    SELECT NULLIF(
+        current_setting(
+            'app.organization_id',
+            true
+        ),
+        ''
+    );
+$$;
+--> statement-breakpoint
+
 ALTER TABLE vendor ENABLE ROW LEVEL SECURITY;
 ALTER TABLE vendor FORCE ROW LEVEL SECURITY;
 ALTER TABLE purchase_order ENABLE ROW LEVEL SECURITY;

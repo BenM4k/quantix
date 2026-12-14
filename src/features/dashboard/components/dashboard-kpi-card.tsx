@@ -58,6 +58,7 @@ interface KpiCardProps {
   icon: React.ElementType;
   variant: CardVariant;
   actionHref?: string;
+  actionLabel?: string;
 }
 
 export function KpiCard({
@@ -67,6 +68,7 @@ export function KpiCard({
   icon: Icon,
   variant,
   actionHref,
+  actionLabel = "View all",
 }: KpiCardProps) {
   const isPos = trend == null || trend >= 0;
 
@@ -121,7 +123,7 @@ export function KpiCard({
             href={actionHref}
             className="mt-2 flex items-center justify-between rounded-xl bg-primary px-3 py-2.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
           >
-            <span>View all invoices</span>
+            <span>{actionLabel}</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         )}

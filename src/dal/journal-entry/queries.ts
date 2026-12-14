@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gte, lte, count, desc, sum, or, ilike } from "drizzle-orm";
+import { and, eq, gte, lte, count, desc, sum, or, ilike, inArray } from "drizzle-orm";
 import {
   journalEntry,
   journalEntryLine,
@@ -66,24 +66,31 @@ export async function getJournalEntryList(
     .limit(limit)
     .offset(offset);
 
-  // Calculate totals per entry
-  const entriesWithTotals = await Promise.all(
-    entries.map(async (entry) => {
-      const [totals] = await tx
-        .select({
-          totalDebit: sum(journalEntryLine.debit),
-          totalCredit: sum(journalEntryLine.credit),
-        })
-        .from(journalEntryLine)
-        .where(eq(journalEntryLine.journalEntryId, entry.id));
-
-      return {
-        ...entry,
-        totalDebit: totals?.totalDebit ?? "0",
-        totalCredit: totals?.totalCredit ?? "0",
-      };
-    }),
+  // Calculate totals per entry in a single grouped query
+  const entryIds = entries.map((e) => e.id);
+  const totalsRows =
+    entryIds.length > 0
+      ? await tx
+          .select({
+            journalEntryId: journalEntryLine.journalEntryId,
+            totalDebit: sum(journalEntryLine.debit),
+            totalCredit: sum(journalEntryLine.credit),
+          })
+          .from(journalEntryLine)
+          .where(inArray(journalEntryLine.journalEntryId, entryIds))
+          .groupBy(journalEntryLine.journalEntryId)
+      : [];
+  const totalsMap = new Map(
+    totalsRows.map((row) => [
+      row.journalEntryId,
+      { totalDebit: row.totalDebit ?? "0", totalCredit: row.totalCredit ?? "0" },
+    ]),
   );
+  const entriesWithTotals = entries.map((entry) => ({
+    ...entry,
+    totalDebit: totalsMap.get(entry.id)?.totalDebit ?? "0",
+    totalCredit: totalsMap.get(entry.id)?.totalCredit ?? "0",
+  }));
 
   return {
     entries: entriesWithTotals,

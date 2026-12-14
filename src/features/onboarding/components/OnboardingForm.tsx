@@ -1,32 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowLeft } from "lucide-react";
 import { onboardingSchema, type OnboardingInput } from "@/lib/validation/auth";
 import { useOnboarding } from "@/features/onboarding/hooks/use-onboarding";
+import { ONBOARDING_COMPANY_TYPES } from "@/features/onboarding/components/company-types";
 
-const COMPANY_TYPES = [
-  {
-    value: "service" as const,
-    label: "Service",
-    description: "Consulting, software, professional services, agency.",
-    emoji: "💼",
-  },
-  {
-    value: "retail" as const,
-    label: "Retail / Trade",
-    description: "E-commerce, wholesale, physical product sales.",
-    emoji: "🛍️",
-  },
-  {
-    value: "manufacturing" as const,
-    label: "Manufacturing",
-    description: "Raw materials, production, bill of materials.",
-    emoji: "🏭",
-  },
-];
-
-export default function OnboardingForm() {
+export default function OnboardingForm({
+  isAdditionalCompany = false,
+}: {
+  isAdditionalCompany?: boolean;
+}) {
   const { isPending, serverError, handleOnboarding } = useOnboarding();
 
   const {
@@ -45,9 +31,21 @@ export default function OnboardingForm() {
 
   return (
     <div className="w-full max-w-xl p-8 rounded-2xl glass-strong shadow-[var(--glass-shadow)]">
+      {isAdditionalCompany && (
+        <div className="mb-4">
+          <Link
+            href="/app/dashboard"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Back to Dashboard
+          </Link>
+        </div>
+      )}
+
       <div className="flex flex-col space-y-2 text-center mb-8">
         <h1 className="text-3xl font-bold tracking-tight text-foreground">
-          Setup Your Workspace
+          {isAdditionalCompany ? "Create New Organization" : "Setup Your Workspace"}
         </h1>
         <p className="text-sm text-muted-foreground">
           Configure your ERP system to fit your business model
@@ -64,7 +62,6 @@ export default function OnboardingForm() {
           </div>
         )}
 
-        {/* Company Name */}
         <div className="space-y-2">
           <label
             htmlFor="companyName"
@@ -81,22 +78,15 @@ export default function OnboardingForm() {
             className="w-full px-4 py-3 rounded-xl glass-subtle border border-[var(--glass-border)] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all duration-200 disabled:opacity-50"
             placeholder="Acme Corporation"
             aria-invalid={!!errors.companyName}
-            aria-describedby={
-              errors.companyName ? "companyName-error" : undefined
-            }
+            aria-describedby={errors.companyName ? "companyName-error" : undefined}
           />
           {errors.companyName && (
-            <p
-              id="companyName-error"
-              role="alert"
-              className="text-xs text-destructive"
-            >
+            <p id="companyName-error" role="alert" className="text-xs text-destructive">
               {errors.companyName.message}
             </p>
           )}
         </div>
 
-        {/* Company Type */}
         <fieldset>
           <legend className="text-sm font-medium text-foreground mb-3">
             What type of company do you want to run?
@@ -106,7 +96,7 @@ export default function OnboardingForm() {
             control={control}
             render={({ field }) => (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {COMPANY_TYPES.map((type) => (
+                {ONBOARDING_COMPANY_TYPES.map((type) => (
                   <button
                     key={type.value}
                     type="button"
@@ -137,16 +127,13 @@ export default function OnboardingForm() {
           )}
         </fieldset>
 
-        {/* Base Currency */}
         <div className="space-y-2">
           <label
             htmlFor="baseCurrency"
             className="text-sm font-medium text-foreground block"
           >
             Base Currency{" "}
-            <span className="text-muted-foreground font-normal">
-              (ISO 3-letter code)
-            </span>
+            <span className="text-muted-foreground font-normal">(ISO 3-letter code)</span>
           </label>
           <input
             id="baseCurrency"
@@ -157,16 +144,10 @@ export default function OnboardingForm() {
             className="w-full px-4 py-3 rounded-xl glass-subtle border border-[var(--glass-border)] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all duration-200 uppercase tracking-widest disabled:opacity-50"
             placeholder="USD"
             aria-invalid={!!errors.baseCurrency}
-            aria-describedby={
-              errors.baseCurrency ? "baseCurrency-error" : undefined
-            }
+            aria-describedby={errors.baseCurrency ? "baseCurrency-error" : undefined}
           />
           {errors.baseCurrency && (
-            <p
-              id="baseCurrency-error"
-              role="alert"
-              className="text-xs text-destructive"
-            >
+            <p id="baseCurrency-error" role="alert" className="text-xs text-destructive">
               {errors.baseCurrency.message}
             </p>
           )}

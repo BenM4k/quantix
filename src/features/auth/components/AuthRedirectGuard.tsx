@@ -1,4 +1,9 @@
 import { redirect } from "next/navigation";
+import {
+  getDefaultOrganizationIdForUser,
+  setSessionActiveOrganization,
+} from "@/dal/auth/queries";
+import { normalizeSafeCallback } from "@/features/auth/utils/safe-callback";
 import { getSession } from "@/services/better-auth/session";
 
 export async function AuthRedirectGuard({
@@ -9,13 +14,24 @@ export async function AuthRedirectGuard({
   const [params, session] = await Promise.all([searchParams, getSession()]);
 
   if (session) {
-    if (params.callback && params.callback.startsWith("/") && !params.callback.startsWith("//")) {
-      redirect(params.callback);
+    const safeCallback = normalizeSafeCallback(params.callback);
+    if (safeCallback) {
+      redirect(safeCallback);
     }
-    if (!session.session.activeOrganizationId) {
+
+    let orgId = session.session.activeOrganizationId;
+    if (!orgId) {
+      orgId = await getDefaultOrganizationIdForUser(session.user.id);
+      if (orgId) {
+        await setSessionActiveOrganization(session.session.id, orgId);
+      }
+    }
+
+    if (!orgId) {
       redirect("/onboarding");
     }
-    redirect("/dashboard");
+
+    redirect("/app/dashboard");
   }
 
   return null;

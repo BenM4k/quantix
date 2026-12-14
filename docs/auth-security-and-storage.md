@@ -8,7 +8,7 @@ Quantix security and infrastructure standards adapted from [`docs/next-starter-k
 
 ### 1.1 Three-File Separation
 Never import server auth or Drizzle modules into Client Components:
-- `src/services/better-auth/auth.ts` (`import "server-only"`): Better Auth instance with Drizzle adapter, `emailAndPassword` (`requireEmailVerification: true`), `organization` plugin (`ac`, roles, `sendInvitationEmail`), `admin` plugin, `passkey` plugin (`@better-auth/passkey`), and `nextCookies()`.
+- `src/services/better-auth/auth.ts` (`import "server-only"`): Better Auth instance with Drizzle adapter, `emailAndPassword` (`requireEmailVerification: true`), `emailVerification` (`autoSignInAfterVerification: true`), `databaseHooks.session.create.before` (auto-attaches the user's default organization when creating any session), `organization` plugin (`ac`, roles, `sendInvitationEmail`), `admin` plugin, `passkey` plugin (`@better-auth/passkey`), and `nextCookies()`.
 - `src/services/better-auth/auth-origins.ts` (`import "server-only"`): Centralized origin and WebAuthn `rpID` resolution (`resolveAuthOrigins`) — strips leading `www.`, includes apex + `www.` + Vercel preview URLs (`VERCEL_URL`, `VERCEL_BRANCH_URL`) + `BETTER_AUTH_TRUSTED_ORIGINS` in `trustedOrigins`, and omits `passkey.origin` outside production while allowing localhost wildcards in non-production `trustedOrigins`.
 - `src/services/better-auth/auth-client.ts` (`"use client"`): Client SDK (`organizationClient()`, `adminClient()`, `passkeyClient()`) resolving `baseURL` dynamically via `window.location.origin` in browsers.
 - `src/services/better-auth/session.ts` (`import "server-only"`): `getSession()` and `requireSession()`.
@@ -19,11 +19,11 @@ Never import server auth or Drizzle modules into Client Components:
 - **Organization limit:** Configurable via `QUANTIX_MAX_ORGANIZATIONS` (default `5` in `auth.ts`).
 - **Social OAuth:** Currently skipped/deferred (email/password + passkeys active).
 
-### 1.3 Tenant Route Guards & URL `[companyId]` Verification
-- **P0 Audit Bug — Broken Redirect & Unverified `[companyId]`:**
-  1. `src/lib/auth-context.ts` redirects unauthenticated requests to `/login`, which does not exist (auth routes are `/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`, `/confirm-email`). Change `/login` → `/sign-in`.
-  2. `src/app/(app)/[companyId]/layout.tsx` calls `getAuthContext()` without verifying `params.companyId === company.id` (or checking membership in `params.companyId`), and `reports/*/page.tsx` + unpatched `actions.ts` files pass `params.companyId` directly to `withTenantTransaction`.
-  3. **Required Rule:** Every `[companyId]` layout/page and every Server Action must validate `params.companyId` against `ctx.value.organizationId` (or switch/verify active membership server-side) and return `notFound()` / `FORBIDDEN` on mismatch.
+### 1.3 Session-Scoped `/app/...` Routing, Onboarding & Multi-Org Context
+- **Session-Scoped Workspace Routes:** All authenticated ERP modules and the executive quick-view (`/app/dashboard`) live under `src/app/app/` (`/app`, `/app/dashboard`, `/app/operations/*`, `/app/sales/*`, `/app/purchasing/*`, `/app/accounting/*`, `/app/reports/*`, `/app/settings/*`) sharing one unified `TopNav` shell (`src/app/app/layout.tsx`) with zero `[companyId]` URL parameters.
+- **Session & Fallback Resolution:** `src/dal/auth/queries.ts` resolves memberships (`getDefaultOrganizationIdForUser`, `getUserOrganizations`, `getUserMembershipForOrganization`) and updates `session.activeOrganizationId` directly in PostgreSQL (`setSessionActiveOrganization`). Both `requireTenantContext()` and `getAuthContext()` recover a user's default organization when `activeOrganizationId` is missing or stale instead of falsely bouncing existing members to `/onboarding`.
+- **Onboarding & Additional Organizations:** `/onboarding` redirects existing company members to `/app/dashboard` unless `?new=1` is passed (used by `/profile` and `TopNavOrgSwitcher` when creating an additional organization).
+- **IDOR Defense in Server Actions:** Server Actions continue to validate client-supplied `companyId` against `ctx.value.organizationId` (`requireTenantContext()`) to prevent stale-tab cross-tenant mutations when an organization is switched in another tab.
 
 ---
 

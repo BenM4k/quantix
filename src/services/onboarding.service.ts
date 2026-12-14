@@ -2,6 +2,7 @@ import "server-only";
 
 import { auth } from "@/services/better-auth/auth";
 import { withTenantTransaction } from "@/lib/tenant-context";
+import { organizationSlugExists } from "@/dal/auth/queries";
 import { createCompanyProfile } from "@/dal/company-profile/mutations";
 import {
   seedDefaultChartOfAccounts,
@@ -16,6 +17,21 @@ export type OnboardingResult = Result<
   { code: string; message: string }
 >;
 
+async function resolveUniqueOrganizationSlug(companyName: string): Promise<string> {
+  const baseSlug =
+    companyName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "") || "company";
+
+  const exists = await organizationSlugExists(baseSlug);
+  if (!exists) {
+    return baseSlug;
+  }
+
+  return `${baseSlug}-${crypto.randomUUID().slice(0, 6)}`;
+}
+
 export async function onboardCompanyService(
   input: {
     companyName: string;
@@ -25,11 +41,8 @@ export async function onboardCompanyService(
   requestHeaders: Headers,
 ): Promise<OnboardingResult> {
   try {
-    // 1. Create Organization in Better Auth
-    const slug = input.companyName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
+    // 1. Create Organization in Better Auth with a collision-safe slug
+    const slug = await resolveUniqueOrganizationSlug(input.companyName);
 
     const org = await auth.api.createOrganization({
       body: {
@@ -46,54 +59,63 @@ export async function onboardCompanyService(
       });
     }
 
-    // 2. Set the organization as active for this session
-    await auth.api.setActiveOrganization({
-      body: {
-        organizationId: org.id,
-      },
-      headers: requestHeaders,
-    });
-
-    // 3. Create Company Profile, seed Chart of Accounts, and create initial Fiscal Year/Periods
-    await withTenantTransaction(org.id, async (tx) => {
-      await createCompanyProfile(tx, {
-        organizationId: org.id,
-        companyType: input.companyType,
-        baseCurrency: input.baseCurrency,
-        dateFormat: "YYYY-MM-DD",
-        fiscalYearStartMonth: 1,
-        fiscalYearStartDay: 1,
+    // 2. Provision tenant records; roll back organization if seeding fails
+    try {
+      await auth.api.setActiveOrganization({
+        body: {
+          organizationId: org.id,
+        },
+        headers: requestHeaders,
       });
 
-      // Seed Default Chart of Accounts + Primary Cash/Bank Account + Main Warehouse
-      await seedDefaultChartOfAccounts(tx, org.id);
-      await seedDefaultBankAccount(tx, org.id);
-      await upsertWarehouse(tx, org.id, { name: "Main Warehouse" });
+      await withTenantTransaction(org.id, async (tx) => {
+        await createCompanyProfile(tx, {
+          organizationId: org.id,
+          companyType: input.companyType,
+          baseCurrency: input.baseCurrency,
+          dateFormat: "YYYY-MM-DD",
+          fiscalYearStartMonth: 1,
+          fiscalYearStartDay: 1,
+        });
 
-      // Create current Fiscal Year & monthly Periods
-      const currentYear = new Date().getFullYear();
-      const startDate = `${currentYear}-01-01`;
-      const endDate = `${currentYear}-12-31`;
+        await seedDefaultChartOfAccounts(tx, org.id);
+        await seedDefaultBankAccount(tx, org.id);
+        await upsertWarehouse(tx, org.id, { name: "Main Warehouse" });
 
-      const periods = Array.from({ length: 12 }, (_, idx) => {
-        const m = idx + 1;
-        const mStr = m.toString().padStart(2, "0");
-        const lastDay = new Date(currentYear, m, 0).getDate();
-        return {
-          periodNumber: m,
-          startDate: `${currentYear}-${mStr}-01`,
-          endDate: `${currentYear}-${mStr}-${lastDay.toString().padStart(2, "0")}`,
-        };
+        const currentYear = new Date().getFullYear();
+        const startDate = `${currentYear}-01-01`;
+        const endDate = `${currentYear}-12-31`;
+
+        const periods = Array.from({ length: 12 }, (_, idx) => {
+          const m = idx + 1;
+          const mStr = m.toString().padStart(2, "0");
+          const lastDay = new Date(currentYear, m, 0).getDate();
+          return {
+            periodNumber: m,
+            startDate: `${currentYear}-${mStr}-01`,
+            endDate: `${currentYear}-${mStr}-${lastDay.toString().padStart(2, "0")}`,
+          };
+        });
+
+        await createFiscalYearWithPeriods(tx, {
+          organizationId: org.id,
+          label: `FY ${currentYear}`,
+          startDate,
+          endDate,
+          periods,
+        });
       });
-
-      await createFiscalYearWithPeriods(tx, {
-        organizationId: org.id,
-        label: `FY ${currentYear}`,
-        startDate,
-        endDate,
-        periods,
-      });
-    });
+    } catch (provisionError) {
+      try {
+        await auth.api.deleteOrganization({
+          body: { organizationId: org.id },
+          headers: requestHeaders,
+        });
+      } catch {
+        // Best-effort cleanup of orphaned organization
+      }
+      throw provisionError;
+    }
 
     return Ok({ success: true, organizationId: org.id });
   } catch (error: unknown) {

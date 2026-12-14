@@ -1,15 +1,17 @@
 "use client";
 
-import { Building2, Check, ChevronDown, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Building2, Check, ChevronDown, Loader2, Plus } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { OrganizationItem } from "@/components/navigation/top-nav-config";
+import type { OrganizationItem } from "@/components/navigation/app-nav-config";
 
 interface TopNavOrgSwitcherProps {
   company: {
@@ -28,12 +30,18 @@ export function TopNavOrgSwitcher({
   isSwitching,
   onSwitchCompany,
 }: TopNavOrgSwitcherProps) {
+  const router = useRouter();
+  const orgList =
+    organizations.length > 0
+      ? organizations
+      : [{ id: company.id, name: company.name, slug: company.id, logo: company.logo }];
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={isSwitching}
         aria-label="Switch organization"
-        className="flex cursor-pointer items-center gap-2 rounded-xl border border-border/80 bg-card px-3 py-2 text-xs font-medium text-foreground shadow-xs transition-all hover:bg-muted/60"
+        className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-border/80 bg-card px-2.5 sm:px-3 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       >
         <div className="flex h-4.5 w-4.5 shrink-0 items-center justify-center overflow-hidden rounded-md bg-primary/15 text-primary">
           {company.logo ? (
@@ -47,7 +55,7 @@ export function TopNavOrgSwitcher({
             <Building2 className="h-3 w-3 text-primary" aria-hidden="true" />
           )}
         </div>
-        <span className="max-w-[110px] truncate font-semibold sm:max-w-[140px]">
+        <span className="max-w-[96px] truncate font-semibold sm:max-w-[140px]">
           {company.name}
         </span>
         {isSwitching ? (
@@ -63,35 +71,46 @@ export function TopNavOrgSwitcher({
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
-        <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-          Organizations
-        </DropdownMenuLabel>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            Organizations
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {orgList.map((org) => {
+            const isCurrent = org.id === company.id;
+            return (
+              <DropdownMenuItem
+                key={org.id}
+                value={org.id}
+                onSelect={() => onSwitchCompany(org.id)}
+                className="flex cursor-pointer items-center justify-between text-xs"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <Building2
+                    className="h-3.5 w-3.5 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{org.name}</span>
+                </div>
+                {isCurrent && (
+                  <Check
+                    className="h-3.5 w-3.5 shrink-0 text-emerald-500"
+                    aria-hidden="true"
+                  />
+                )}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        {organizations.map((org) => {
-          const isCurrent = org.id === company.id;
-          return (
-            <DropdownMenuItem
-              key={org.id}
-              value={org.id}
-              onSelect={() => onSwitchCompany(org.id)}
-              className="flex cursor-pointer items-center justify-between text-xs"
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                <Building2
-                  className="h-3.5 w-3.5 shrink-0 text-primary"
-                  aria-hidden="true"
-                />
-                <span className="truncate">{org.name}</span>
-              </div>
-              {isCurrent && (
-                <Check
-                  className="h-3.5 w-3.5 shrink-0 text-emerald-500"
-                  aria-hidden="true"
-                />
-              )}
-            </DropdownMenuItem>
-          );
-        })}
+        <DropdownMenuItem
+          value="create-organization"
+          onSelect={() => router.push("/onboarding?new=1")}
+          className="flex cursor-pointer items-center gap-2 text-xs text-primary"
+        >
+          <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Create Organization</span>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

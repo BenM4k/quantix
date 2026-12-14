@@ -43,8 +43,8 @@ beforeAll(() => {
 describe("Landing page components", () => {
   it("resolves primary CTA destination from auth and active organization", () => {
     expect(getPrimaryCtaHref(false)).toBe("/sign-up");
-    expect(getPrimaryCtaHref(true, "org-123")).toBe("/org-123/inventory/products");
-    expect(getPrimaryCtaHref(true, null)).toBe("/profile");
+    expect(getPrimaryCtaHref(true, "org-123")).toBe("/app");
+    expect(getPrimaryCtaHref(true, null)).toBe("/app/dashboard");
   });
 
   it("renders HeroStatement headline, CTAs, and interactive ledger simulator", () => {

@@ -9,15 +9,18 @@ export function useSignIn() {
 
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
 
   const handleSignIn = (data: SignInInput) => {
     setServerError(null);
+    setErrorCode(null);
     startTransition(async () => {
       const res = await signInAction(data);
       if (!res.ok) {
         setServerError(res.error.message);
+        setErrorCode(res.error.code);
       } else {
-        router.push(getSafeCallbackUrl("/dashboard"));
+        router.push(getSafeCallbackUrl("/app/dashboard"));
         router.refresh();
       }
     });
@@ -26,6 +29,7 @@ export function useSignIn() {
   return {
     isPending,
     serverError,
+    errorCode,
     handleSignIn,
   };
 }

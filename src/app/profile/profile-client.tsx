@@ -41,7 +41,7 @@ export function ProfileClient({
       const res = await setActiveCompanyAction(orgId);
       if (res.ok) {
         setActiveId(orgId);
-        router.push(`/${orgId}/inventory/products`);
+        router.push("/app");
       } else {
         setError(res.error.message);
       }
