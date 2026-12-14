@@ -51,7 +51,12 @@ export default withSentryConfig(withNextIntl(nextConfig), {
   project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,
   silent: !process.env.CI,
+  widenClientFileUpload: true,
+  release: {
+    name: process.env.SENTRY_RELEASE || process.env.VERCEL_GIT_COMMIT_SHA,
+  },
   sourcemaps: {
     disable: !process.env.SENTRY_AUTH_TOKEN,
+    delete: true,
   },
 });

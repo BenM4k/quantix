@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLogEntry } from "@/lib/logger";
+import { formatLogEntry, logger } from "@/lib/logger";
 
 describe("structured logger", () => {
   it("redacts sensitive fields recursively while preserving safe operational metadata", () => {
@@ -22,5 +22,10 @@ describe("structured logger", () => {
       apiKey: "[REDACTED]",
       invoiceNumber: "INV-0001",
     });
+  });
+
+  it("logs safely via logger.info and logger.audit when Sentry is disabled", () => {
+    expect(() => logger.info("Order created", { orderId: "ord_1" })).not.toThrow();
+    expect(() => logger.audit("Journal posted", { entryId: "je_1" })).not.toThrow();
   });
 });

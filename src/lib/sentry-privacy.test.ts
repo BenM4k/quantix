@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ErrorEvent } from "@sentry/nextjs";
-import { sanitizeSentryEvent, sanitizeSentrySpan } from "@/lib/sentry-privacy";
+import { sanitizeSentryEvent, sanitizeSentryLog, sanitizeSentrySpan } from "@/lib/sentry-privacy";
 
 describe("sentry-privacy", () => {
   it("strips user PII while preserving user.id and redacts secrets/emails across ErrorEvent", () => {
@@ -129,6 +129,35 @@ describe("sentry-privacy", () => {
       email: "[REDACTED]",
       phoneNumber: "[REDACTED]",
       "org.id": "org_1",
+    });
+  });
+
+  it("scrubs PII and sensitive attributes from Sentry structured logs", () => {
+    const rawLog = {
+      level: "info" as const,
+      message: "Dispatched receipt to alice@example.com with Bearer secret_tok",
+      attributes: {
+        companyId: "org_1",
+        invoiceNumber: "INV-0042",
+        email: "alice@example.com",
+        token: "tok_abc",
+        taxId: "TIN-1234",
+        password: "hidden",
+      },
+    };
+
+    const scrubbed = sanitizeSentryLog(rawLog);
+
+    expect(scrubbed.message).toBe(
+      "Dispatched receipt to [REDACTED_EMAIL] with Bearer [REDACTED]",
+    );
+    expect(scrubbed.attributes).toEqual({
+      companyId: "org_1",
+      invoiceNumber: "INV-0042",
+      email: "[REDACTED]",
+      token: "[REDACTED]",
+      taxId: "[REDACTED]",
+      password: "[REDACTED]",
     });
   });
 });

@@ -34,3 +34,52 @@ jobs:
 
       - name: Unit & Service Tests
         run: pnpm test
+
+  sentry-release:
+    name: Sentry Release & Source Maps
+    needs: [quality]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build & Upload Sentry Source Maps
+        if: ${{ secrets.SENTRY_AUTH_TOKEN != '' }}
+        env:
+          SENTRY_ORG: ${{ vars.SENTRY_ORG || 'quantix-60' }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || 'quantix' }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_RELEASE: ${{ github.sha }}
+          NEXT_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
+          SENTRY_ENVIRONMENT: production
+          NEXT_PUBLIC_SENTRY_ENVIRONMENT: production
+        run: pnpm build
+
+      - name: Create & Finalize Sentry Release
+        if: ${{ secrets.SENTRY_AUTH_TOKEN != '' }}
+        uses: getsentry/action-release@v3
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG || 'quantix-60' }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT || 'quantix' }}
+        with:
+          environment: production
+          version: ${{ github.sha }}
+          set_commits: auto
+          finalize: true

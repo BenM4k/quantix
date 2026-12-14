@@ -1,4 +1,4 @@
-import type { ErrorEvent } from "@sentry/nextjs";
+import type { ErrorEvent, Log } from "@sentry/nextjs";
 
 const SENSITIVE_KEY_PATTERN =
   /^(?:email|e-mail|phone|phonenumber|contactphone|mobile|taxid|taxnumber|tin|password|passwd|secret|token|accesstoken|refreshtoken|idtoken|apikey|authorization|cookie|set-cookie|credential|iban|accountnumber|bankaccount|ip_address|username)$/i;
@@ -205,6 +205,24 @@ export function sanitizeSentrySpan<T extends ScrubbableSpan>(span: T): T {
 
   if (next.data) {
     next.data = scrubRecord(next.data);
+  }
+
+  if (next.attributes) {
+    next.attributes = scrubRecord(next.attributes);
+  }
+
+  return next;
+}
+
+/**
+ * Strips PII (emails, phones, tax IDs, tokens, passwords) from Sentry structured logs
+ * before transmission.
+ */
+export function sanitizeSentryLog<T extends Log>(log: T): T {
+  const next = { ...log };
+
+  if (typeof next.message === "string") {
+    next.message = scrubText(next.message) as T["message"];
   }
 
   if (next.attributes) {
