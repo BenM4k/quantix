@@ -11,7 +11,8 @@ export type RateLimitPolicy =
   | "auth_password_reset"
   | "auth_passkey"
   | "report_export"
-  | "storage_upload";
+  | "storage_upload"
+  | "onboarding_create";
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -61,6 +62,12 @@ const POLICY_CONFIGS: Record<RateLimitPolicy, PolicyConfig> = {
   storage_upload: {
     limit: 40,
     windowSeconds: 60,
+    failMode: "open",
+  },
+  onboarding_create: {
+    limit: 10,
+    windowSeconds: 600,
+    identifierLimit: 5,
     failMode: "open",
   },
 };

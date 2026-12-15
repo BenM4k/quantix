@@ -33,6 +33,11 @@ vi.mock("@/components/navigation/top-nav-command-palette", () => ({
     open ? <div role="dialog" aria-label="Command palette" /> : null,
 }));
 
+vi.mock("@/features/onboarding/components/CreateOrganizationDialog", () => ({
+  CreateOrganizationDialog: ({ open }: { open: boolean }) =>
+    open ? <div role="dialog" aria-label="Create New Organization" /> : null,
+}));
+
 import { AppShellProvider } from "@/components/navigation/app-shell-context";
 import { TopNav } from "@/components/navigation/top-nav";
 
@@ -157,5 +162,28 @@ describe("TopNav", () => {
       expect(mockSignOutAction).toHaveBeenCalledTimes(1);
       expect(mockPush).toHaveBeenCalledWith("/sign-in");
     });
+  });
+
+  it("opens Create Organization dialog from org switcher without redirecting to /onboarding", async () => {
+    renderTopNav();
+
+    await act(async () => {
+      await agent.act({
+        steps: [{ ref: "Switch organization", action: "press" }],
+      });
+    });
+
+    await act(async () => {
+      await agent.act({
+        steps: [{ ref: "Create Organization", action: "press" }],
+      });
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("dialog", { name: "Create New Organization" }),
+      ).toBeDefined();
+    });
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

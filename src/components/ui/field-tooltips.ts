@@ -2,6 +2,22 @@ import type * as React from "react";
 
 export const FIELD_TOOLTIPS: Record<string, string> = {
   Name: "The official display name of this record.",
+  "Company Name":
+    "Legal or trading name of your organization shown on invoices, statements, and workspaces.",
+  "Workspace Slug":
+    "URL-safe unique identifier for your organization. Leave blank to auto-generate.",
+  "Business Model":
+    "Tailors onboarding defaults and operational hints for Service, Retail, or Manufacturing workflows.",
+  "Default Tax / VAT Name":
+    "Optional default sales tax label (e.g. VAT, GST, Sales Tax) applied to new products and invoices.",
+  "Tax Rate (%)":
+    "Percentage rate (0–100) for your default tax rule.",
+  "Primary Warehouse":
+    "Default stock location created for inventory movements and order fulfillment.",
+  "Warehouse Address":
+    "Optional street address or city for your primary warehouse.",
+  "Primary Cash / Bank Account":
+    "Default cash or bank account linked to GL account 1010 for recording customer payments.",
   "Warehouse Name *":
     "Unique descriptive identifier for this warehouse location.",
   Address:

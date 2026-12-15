@@ -61,5 +61,99 @@
     "companyProfile": "Profil de l'entreprise",
     "warehouse": "Entrepôt",
     "usersAndAccess": "Utilisateurs et accès"
+  },
+  "onboarding": {
+    "backToDashboard": "Retour au tableau de bord",
+    "titleSetup": "Configurer votre espace",
+    "titleAdditional": "Créer une nouvelle organisation",
+    "subtitle": "Configurez votre organisation, votre exercice fiscal et vos paramètres opérationnels en trois étapes.",
+    "stepOf": "Étape {current} sur {total}",
+    "steps": {
+      "identity": {
+        "label": "Identité",
+        "title": "Identité de l'organisation",
+        "description": "Nommez votre espace de travail et choisissez votre modèle d'activité principal."
+      },
+      "finance": {
+        "label": "Finance & Fiscalité",
+        "title": "Ancrage financier et fiscal",
+        "description": "Définissez votre devise de référence, votre calendrier fiscal et une taxe par défaut."
+      },
+      "operations": {
+        "label": "Opérations & Aperçu",
+        "title": "Opérations et plan de création",
+        "description": "Confirmez votre entrepôt principal, votre compte de trésorerie et le plan comptable."
+      }
+    },
+    "fields": {
+      "companyName": "Nom de l'entreprise",
+      "companyNamePlaceholder": "Acme Corporation",
+      "companySlug": "Identifiant (Slug)",
+      "companySlugPlaceholder": "acme-corporation",
+      "companySlugHint": "Laissez vide pour générer automatiquement à partir du nom.",
+      "companyType": "Modèle d'activité",
+      "baseCurrency": "Devise de base",
+      "baseCurrencyPlaceholder": "Choisir une devise",
+      "baseCurrencyHint": "Devise comptable principale pour les factures, écritures et états financiers.",
+      "dateFormat": "Format de date",
+      "fiscalYearStartMonth": "Mois de début d'exercice",
+      "fiscalYearStartDay": "Jour de début d'exercice",
+      "fiscalLockNote": "Le mois de début d'exercice est verrouillé définitivement dès la première écriture ou facture validée.",
+      "optionalTaxHeading": "Taxe / TVA par défaut (Optionnel)",
+      "optionalTaxHint": "Laissez vide pour configurer vos taux de taxe plus tard dans les paramètres.",
+      "defaultTaxName": "Nom de la taxe / TVA",
+      "defaultTaxNamePlaceholder": "ex. TVA 16%",
+      "defaultTaxRatePercent": "Taux (%)",
+      "defaultTaxRatePlaceholder": "16",
+      "warehouseName": "Entrepôt principal",
+      "warehouseNamePlaceholder": "Entrepôt Principal",
+      "warehouseHintService": "Utilisé comme emplacement par défaut si vous suivez des articles ultérieurement.",
+      "warehouseHintInventory": "Emplacement principal pour les réceptions, ajustements et coût moyen pondéré.",
+      "warehouseAddress": "Adresse de l'entrepôt",
+      "warehouseAddressPlaceholder": "Rue, ville ou référence de dépôt (optionnel)",
+      "bankAccountName": "Compte Caisse / Banque principal",
+      "bankAccountNamePlaceholder": "Caisse / Banque Principale",
+      "bankAccountHint": "Associé automatiquement au compte Caisse (GL 1010) pour l'encaissement des factures."
+    },
+    "companyTypes": {
+      "service": {
+        "label": "Services",
+        "description": "Conseil, logiciel, agence et prestations intellectuelles."
+      },
+      "retail": {
+        "label": "Commerce / Négoce",
+        "description": "Vente en gros, e-commerce et gestion de stock physique."
+      },
+      "manufacturing": {
+        "label": "Industrie / Production",
+        "description": "Matières premières, assemblage et produits finis en stock."
+      }
+    },
+    "blueprint": {
+      "heading": "Plan de création de l'espace",
+      "subheading": "Créé de manière atomique en une seule transaction lors de la validation.",
+      "organization": "Organisation",
+      "businessModel": "Modèle d'activité",
+      "currencyAndDate": "Devise & Format de date",
+      "fiscalYear": "Exercice fiscal actif",
+      "ledger": "Plan comptable",
+      "ledgerValue": "10 comptes en partie double (1010–5020)",
+      "bank": "Compte Caisse / Banque",
+      "warehouse": "Entrepôt par défaut",
+      "taxRate": "Taxe par défaut",
+      "taxRateNone": "Aucune (configurer plus tard)"
+    },
+    "actions": {
+      "back": "Retour",
+      "continue": "Continuer",
+      "submit": "Créer l'espace",
+      "submitting": "Configuration de l'espace…"
+    },
+    "errorBoundary": {
+      "title": "Impossible de charger la configuration",
+      "description": "Une erreur inattendue s'est produite lors de la préparation de l'espace. Veuillez réessayer ou vous reconnecter.",
+      "retry": "Réessayer",
+      "signIn": "Retour à la connexion"
+    }
   }
 }

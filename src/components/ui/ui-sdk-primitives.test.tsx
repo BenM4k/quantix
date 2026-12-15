@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@/test/ui-sdk-setup";
 
-import { act, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createAgent } from "@ui-sdk/react/agent";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -23,6 +23,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -93,6 +94,44 @@ describe("@ui-sdk/react primitives & WebMCP agent readiness", () => {
     await waitFor(() => {
       expect(onValueChange).toHaveBeenCalledWith("cash", expect.anything());
     });
+  });
+
+  it("keeps SelectContent scoped to anchor width when nested inside Field", async () => {
+    const items = [
+      { value: "USD", label: "USD — US Dollar ($)" },
+      { value: "CDF", label: "CDF — Congolese Franc (FC)" },
+    ];
+
+    render(
+      <Field>
+        <FieldLabel htmlFor="currency-select">Base Currency</FieldLabel>
+        <Select items={items} defaultValue="USD">
+          <SelectTrigger id="currency-select" aria-label="Base Currency">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="USD">USD — US Dollar ($)</SelectItem>
+            <SelectItem value="CDF">CDF — Congolese Franc (FC)</SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>,
+    );
+
+    const trigger = screen.getByRole("combobox", { name: /Base Currency/i });
+    await act(async () => {
+      fireEvent.click(trigger);
+    });
+
+    await waitFor(() => {
+      const contentEl = document.querySelector('[data-slot="select-content"]');
+      expect(contentEl).toBeTruthy();
+      expect(contentEl?.className).toContain("w-(--anchor-width)");
+      expect(contentEl?.className).not.toContain("w-full");
+    });
+
+    const fieldEl = document.querySelector('[data-slot="field"]');
+    expect(fieldEl?.className).not.toContain("*:w-full");
+    expect(fieldEl?.className).toContain("[&>:not([popover]):not(.sr-only)]:w-full");
   });
 
   it("triggers confirm flow cleanly in AlertDialog with data-agent-confirm", async () => {

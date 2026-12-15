@@ -61,5 +61,99 @@
     "companyProfile": "Company Profile",
     "warehouse": "Warehouse",
     "usersAndAccess": "Users & Access"
+  },
+  "onboarding": {
+    "backToDashboard": "Back to Dashboard",
+    "titleSetup": "Setup Your Workspace",
+    "titleAdditional": "Create New Organization",
+    "subtitle": "Configure your organization, fiscal calendar, and operating defaults in three quick steps.",
+    "stepOf": "Step {current} of {total}",
+    "steps": {
+      "identity": {
+        "label": "Identity",
+        "title": "Organization Identity",
+        "description": "Name your workspace and choose your primary business model."
+      },
+      "finance": {
+        "label": "Finance & Fiscal",
+        "title": "Financial & Fiscal Anchor",
+        "description": "Set your reporting currency, fiscal calendar, and optional default tax."
+      },
+      "operations": {
+        "label": "Operations & Review",
+        "title": "Operations & Blueprint",
+        "description": "Confirm your default warehouse, primary cash account, and ledger setup."
+      }
+    },
+    "fields": {
+      "companyName": "Company Name",
+      "companyNamePlaceholder": "Acme Corporation",
+      "companySlug": "Workspace Slug",
+      "companySlugPlaceholder": "acme-corporation",
+      "companySlugHint": "Leave blank to auto-generate from your company name.",
+      "companyType": "Business Model",
+      "baseCurrency": "Base Currency",
+      "baseCurrencyPlaceholder": "Select currency",
+      "baseCurrencyHint": "Primary accounting currency for invoices, ledger postings, and statements.",
+      "dateFormat": "Date Format",
+      "fiscalYearStartMonth": "Fiscal Year Start Month",
+      "fiscalYearStartDay": "Fiscal Year Start Day",
+      "fiscalLockNote": "Your fiscal year start month locks permanently once your first journal entry or invoice is posted.",
+      "optionalTaxHeading": "Default Sales Tax / VAT (Optional)",
+      "optionalTaxHint": "Leave blank to configure tax rates later in Company Settings.",
+      "defaultTaxName": "Default Tax / VAT Name",
+      "defaultTaxNamePlaceholder": "e.g. VAT 16%",
+      "defaultTaxRatePercent": "Tax Rate (%)",
+      "defaultTaxRatePlaceholder": "16",
+      "warehouseName": "Primary Warehouse",
+      "warehouseNamePlaceholder": "Main Warehouse",
+      "warehouseHintService": "Used as the default fulfillment location if you later track physical items.",
+      "warehouseHintInventory": "Primary stock location for receiving, adjustments, and weighted-average costing.",
+      "warehouseAddress": "Warehouse Address",
+      "warehouseAddressPlaceholder": "Optional street, city, or depot reference",
+      "bankAccountName": "Primary Cash / Bank Account",
+      "bankAccountNamePlaceholder": "Primary Cash / Bank",
+      "bankAccountHint": "Linked automatically to Cash (GL 1010) for recording customer payments."
+    },
+    "companyTypes": {
+      "service": {
+        "label": "Service",
+        "description": "Consulting, software, agency, and professional services."
+      },
+      "retail": {
+        "label": "Retail / Trade",
+        "description": "Wholesale, e-commerce, and physical inventory sales."
+      },
+      "manufacturing": {
+        "label": "Manufacturing",
+        "description": "Raw materials, assembly, and stocked finished goods."
+      }
+    },
+    "blueprint": {
+      "heading": "Workspace Provisioning Blueprint",
+      "subheading": "Created atomically in one transaction when you confirm.",
+      "organization": "Organization",
+      "businessModel": "Business Model",
+      "currencyAndDate": "Currency & Date Format",
+      "fiscalYear": "Active Fiscal Year",
+      "ledger": "Chart of Accounts",
+      "ledgerValue": "10 core double-entry accounts (1010–5020)",
+      "bank": "Cash / Bank Account",
+      "warehouse": "Default Warehouse",
+      "taxRate": "Default Tax Rate",
+      "taxRateNone": "None (configure later)"
+    },
+    "actions": {
+      "back": "Back",
+      "continue": "Continue",
+      "submit": "Create Workspace",
+      "submitting": "Setting up workspace…"
+    },
+    "errorBoundary": {
+      "title": "Unable to load workspace setup",
+      "description": "We hit an unexpected issue while preparing your onboarding workspace. Please retry or sign in again.",
+      "retry": "Try again",
+      "signIn": "Return to Sign In"
+    }
   }
 }

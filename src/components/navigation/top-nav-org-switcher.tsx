@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Building2, Check, ChevronDown, Loader2, Plus } from "lucide-react";
 import {
   DropdownMenu,
@@ -12,6 +13,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { OrganizationItem } from "@/components/navigation/app-nav-config";
+
+const DynamicCreateOrganizationDialog = dynamic(
+  () =>
+    import("@/features/onboarding/components/CreateOrganizationDialog").then(
+      (mod) => mod.CreateOrganizationDialog,
+    ),
+  { ssr: false },
+);
 
 interface TopNavOrgSwitcherProps {
   company: {
@@ -30,14 +39,15 @@ export function TopNavOrgSwitcher({
   isSwitching,
   onSwitchCompany,
 }: TopNavOrgSwitcherProps) {
-  const router = useRouter();
+  const [createOrgOpen, setCreateOrgOpen] = useState(false);
   const orgList =
     organizations.length > 0
       ? organizations
       : [{ id: company.id, name: company.name, slug: company.id, logo: company.logo }];
 
   return (
-    <DropdownMenu>
+    <>
+      <DropdownMenu>
       <DropdownMenuTrigger
         disabled={isSwitching}
         aria-label="Switch organization"
@@ -105,7 +115,7 @@ export function TopNavOrgSwitcher({
         <DropdownMenuSeparator />
         <DropdownMenuItem
           value="create-organization"
-          onSelect={() => router.push("/onboarding?new=1")}
+          onSelect={() => setCreateOrgOpen(true)}
           className="flex cursor-pointer items-center gap-2 text-xs text-primary"
         >
           <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -113,5 +123,13 @@ export function TopNavOrgSwitcher({
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+
+      {createOrgOpen && (
+        <DynamicCreateOrganizationDialog
+          open={createOrgOpen}
+          onOpenChange={setCreateOrgOpen}
+        />
+      )}
+    </>
   );
 }

@@ -59,11 +59,11 @@ const fieldVariants = cva(
   {
     variants: {
       orientation: {
-        vertical: "flex-col *:w-full [&>.sr-only]:w-auto",
+        vertical: "flex-col [&>:not([popover]):not(.sr-only)]:w-full",
         horizontal:
           "flex-row items-center has-[>[data-slot=field-content]]:items-start *:data-[slot=field-label]:flex-auto",
         responsive:
-          "flex-col *:w-full @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto [&>.sr-only]:w-auto",
+          "flex-col [&>:not([popover]):not(.sr-only)]:w-full @md/field-group:flex-row @md/field-group:items-center @md/field-group:[&>:not([popover])]:w-auto",
       },
     },
     defaultVariants: {

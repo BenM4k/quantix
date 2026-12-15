@@ -12,6 +12,13 @@ export const WORKSPACE_INTL_NAMESPACES = [
   "settings",
 ] as const;
 
+export const ONBOARDING_INTL_NAMESPACES = ["onboarding"] as const;
+
+export const SCOPED_INTL_NAMESPACES = [
+  ...WORKSPACE_INTL_NAMESPACES,
+  ...ONBOARDING_INTL_NAMESPACES,
+] as const;
+
 export function isValidLocale(
   value: string | null | undefined,
 ): value is AppLocale {

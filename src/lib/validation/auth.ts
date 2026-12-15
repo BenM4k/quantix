@@ -31,16 +31,7 @@ export const signInSchema = z.object({
 
 export type SignInInput = z.infer<typeof signInSchema>;
 
-export const onboardingSchema = z.object({
-  companyName: z.string().min(2, "Company name must be at least 2 characters"),
-  companyType: z.enum(["service", "retail", "manufacturing"], {
-    message: "Please select a valid company type",
-  }),
-  baseCurrency: z
-    .string()
-    .min(3, "Please enter a valid currency (e.g. USD)")
-    .max(3, "Currency code must be exactly 3 characters")
-    .toUpperCase(),
-});
-
-export type OnboardingInput = z.infer<typeof onboardingSchema>;
+export {
+  onboardingSchema,
+  type OnboardingInput,
+} from "@/lib/validation/onboarding";

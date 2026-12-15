@@ -40,7 +40,7 @@ CSS tokens and utility layers live in `src/styles/{tokens,base,layout,controls,s
 
 ## 2. Migration to `@ui-sdk/react` & WebMCP Agent Bridge — Implemented (Phase 5A)
 
-Quantix's `src/components/ui/` primitives (`button`, `input`, `textarea`, `label`, `badge`, `separator`, `avatar`, `tooltip`, `dialog`, `alert-dialog`, `sheet`, `dropdown-menu`, `select`, `field`) are implemented on **`@ui-sdk/core` + `@ui-sdk/react`** (`0.1.0-beta.25`), and `@base-ui/react` has been removed:
+Quantix's `src/components/ui/` primitives (`button`, `input`, `textarea`, `label`, `badge`, `separator`, `avatar`, `tooltip`, `dialog`, `alert-dialog`, `sheet`, `dropdown-menu`, `select`, `field`, `radio-group`) are implemented on **`@ui-sdk/core` + `@ui-sdk/react`** (`0.1.0-beta.25`), and `@base-ui/react` has been removed:
 
 1. **Data-Attribute Styling:** Interactive/popup states use `@ui-sdk` attributes (`data-slot`, `data-open`, `data-checked`, `data-selected`, `data-side`).
 2. **Enforced `@ui-sdk/react` Workarounds:**

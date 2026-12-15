@@ -6,6 +6,7 @@ import {
   omitNamespaces,
   pickNamespaces,
   resolveLocaleFromAcceptLanguage,
+  SCOPED_INTL_NAMESPACES,
   WORKSPACE_INTL_NAMESPACES,
 } from "@/i18n/config";
 
@@ -35,9 +36,13 @@ describe("i18n config & message parity", () => {
     expect(resolveLocaleFromAcceptLanguage(null)).toBe("en");
   });
 
-  it("isolates heavy workspace namespaces cleanly with omitNamespaces and pickNamespaces", () => {
-    const rootMessages = omitNamespaces(enMessages, WORKSPACE_INTL_NAMESPACES);
-    const scopedMessages = pickNamespaces(enMessages, WORKSPACE_INTL_NAMESPACES);
+  it("isolates heavy workspace and onboarding namespaces cleanly with omitNamespaces and pickNamespaces", () => {
+    const rootMessages = omitNamespaces(enMessages, SCOPED_INTL_NAMESPACES);
+    const workspaceMessages = pickNamespaces(
+      enMessages,
+      WORKSPACE_INTL_NAMESPACES,
+    );
+    const onboardingMessages = pickNamespaces(enMessages, ["common", "onboarding"]);
 
     expect(Object.keys(rootMessages).sort()).toEqual([
       "auth",
@@ -45,11 +50,15 @@ describe("i18n config & message parity", () => {
       "landing",
       "nav",
     ]);
-    expect(Object.keys(scopedMessages).sort()).toEqual([
+    expect(Object.keys(workspaceMessages).sort()).toEqual([
       "accounting",
       "reports",
       "settings",
       "workspace",
+    ]);
+    expect(Object.keys(onboardingMessages).sort()).toEqual([
+      "common",
+      "onboarding",
     ]);
   });
 

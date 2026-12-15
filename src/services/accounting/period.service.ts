@@ -13,6 +13,7 @@ import {
   getFiscalYearByLabel,
 } from "@/dal/fiscal-period/queries";
 import { getCompanyProfile } from "@/dal/company-profile/queries";
+import { buildFiscalYearSchedule } from "@/lib/accounting/fiscal-schedule";
 import type { FiscalPeriod } from "@/services/drizzle/schemas";
 
 export type PeriodServiceResult = Result<FiscalPeriod, { code: string; message: string }>;
@@ -39,8 +40,8 @@ export async function generateFiscalYearService(
       const startDay = profile?.fiscalYearStartDay || 1;
 
       // 2. Check if the fiscal year already exists
-      const label = `FY ${year}`;
-      const existing = await getFiscalYearByLabel(tx, companyId, label);
+      const schedule = buildFiscalYearSchedule(year, startMonth, startDay);
+      const existing = await getFiscalYearByLabel(tx, companyId, schedule.label);
 
       if (existing) {
         return Err({
@@ -49,42 +50,10 @@ export async function generateFiscalYearService(
         });
       }
 
-      // 3. Calculate year dates
-      const startDate = `${year}-${startMonth.toString().padStart(2, "0")}-${startDay.toString().padStart(2, "0")}`;
-      const nextYearStart = new Date(year + 1, startMonth - 1, startDay);
-      const yearEnd = new Date(nextYearStart.getTime() - 24 * 60 * 60 * 1000);
-      const endDate = `${yearEnd.getFullYear()}-${(yearEnd.getMonth() + 1).toString().padStart(2, "0")}-${yearEnd.getDate().toString().padStart(2, "0")}`;
-
-      // 4. Calculate 12 monthly periods and insert atomically via DAL
-      const periods = Array.from({ length: 12 }, (_, m) => {
-        const currentPeriodMonth = (startMonth - 1 + m) % 12;
-        const yearOffset = Math.floor((startMonth - 1 + m) / 12);
-        const periodYear = year + yearOffset;
-
-        const pStart = `${periodYear}-${(currentPeriodMonth + 1).toString().padStart(2, "0")}-${startDay.toString().padStart(2, "0")}`;
-
-        const nextPeriodMonth = (startMonth + m) % 12;
-        const nextYearOffset = Math.floor((startMonth + m) / 12);
-        const nextPeriodYear = year + nextYearOffset;
-
-        const nextPeriodStart = new Date(nextPeriodYear, nextPeriodMonth, startDay);
-        const periodEnd = new Date(nextPeriodStart.getTime() - 24 * 60 * 60 * 1000);
-
-        const pEnd = `${periodEnd.getFullYear()}-${(periodEnd.getMonth() + 1).toString().padStart(2, "0")}-${periodEnd.getDate().toString().padStart(2, "0")}`;
-
-        return {
-          periodNumber: m + 1,
-          startDate: pStart,
-          endDate: pEnd,
-        };
-      });
-
+      // 3. Insert fiscal year and 12 monthly periods atomically via DAL
       const fy = await createFiscalYearWithPeriods(tx, {
         organizationId: companyId,
-        label,
-        startDate,
-        endDate,
-        periods,
+        ...schedule,
       });
 
       if (!fy) {

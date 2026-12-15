@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import {
   omitNamespaces,
-  WORKSPACE_INTL_NAMESPACES,
+  SCOPED_INTL_NAMESPACES,
 } from "@/i18n/config";
 
 export async function RootIntlProvider({
@@ -14,7 +14,7 @@ export async function RootIntlProvider({
   const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
   const rootMessages = omitNamespaces(
     messages as Record<string, unknown>,
-    WORKSPACE_INTL_NAMESPACES,
+    SCOPED_INTL_NAMESPACES,
   );
 
   return (

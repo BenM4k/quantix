@@ -103,7 +103,11 @@ export async function seedDefaultChartOfAccounts(tx: Tx, organizationId: string)
   );
 }
 
-export async function seedDefaultBankAccount(tx: Tx, organizationId: string) {
+export async function seedDefaultBankAccount(
+  tx: Tx,
+  organizationId: string,
+  name = "Primary Cash / Bank",
+) {
   const existing = await tx
     .select({ id: bankAccount.id })
     .from(bankAccount)
@@ -146,7 +150,7 @@ export async function seedDefaultBankAccount(tx: Tx, organizationId: string) {
     .values({
       organizationId,
       ledgerAccountId: targetAccount.id,
-      name: "Primary Cash / Bank",
+      name,
       openingBalance: "0",
     })
     .onConflictDoNothing();

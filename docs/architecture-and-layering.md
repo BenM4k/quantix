@@ -28,13 +28,10 @@ Data Access Layer (`src/dal/`)
      • Always starts with `import "server-only"`
 ```
 
-### Current Layering Violations to Clean Up
-During our codebase audit, the following direct Drizzle usages outside `src/dal/` were identified and scheduled for Phase 0 cleanup:
-- `src/app/(dashboard)/dashboard/page.tsx` queries `db.query.organization` and `db.query.companyProfile` directly.
-- `src/services/onboarding.service.ts` inserts `fiscalYear` and `fiscalPeriod` directly instead of calling DAL mutations.
-- `src/services/accounting/period.service.ts` queries/inserts `companyProfile`, `fiscalYear`, and `fiscalPeriod` directly.
-- `src/services/user/user.service.ts` references `invitation` schema directly.
-- Several `actions.ts` files (`sales/quotes/actions.ts`, `sales/orders/actions.ts`, `sales/invoices/actions.ts`, `accounting/periods/actions.ts`, `settings/company/actions.ts`) pass client-supplied `companyId` instead of `ctx.value.organizationId` and omit Zod `safeParse`.
+### Layering & Onboarding Cleanup Status
+- `src/app/(onboarding)/onboarding/page.tsx` delegates session-org gate resolution to `resolveOnboardingGateService` in `src/services/onboarding.service.ts` (zero direct DAL imports in pages).
+- `src/app/(onboarding)/onboarding/actions.ts` enforces session auth, Zod input validation (`src/lib/validation/onboarding.ts`), layered rate limiting (`onboarding_create`), and tenant `updateTag(...)` invalidation on creation.
+- Remaining legacy cleanups to track separately: `src/services/accounting/period.service.ts` (already cleaned for fiscal schedule sharing via `buildFiscalYearSchedule`), `src/services/user/user.service.ts` `invitation` reference, and any remaining client-supplied `companyId` action checks.
 
 ---
 

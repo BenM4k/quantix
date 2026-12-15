@@ -1,20 +1,38 @@
-export const ONBOARDING_COMPANY_TYPES = [
+import type { OnboardingInput } from "@/lib/validation/onboarding";
+
+export type CompanyTypeValue = OnboardingInput["companyType"];
+
+export interface CompanyTypeOption {
+  value: CompanyTypeValue;
+  labelKey: `companyTypes.${CompanyTypeValue}.label`;
+  descriptionKey: `companyTypes.${CompanyTypeValue}.description`;
+}
+
+export const ONBOARDING_COMPANY_TYPES: readonly CompanyTypeOption[] = [
   {
-    value: "service" as const,
-    label: "Service",
-    description: "Consulting, software, professional services, agency.",
-    emoji: "💼",
+    value: "service",
+    labelKey: "companyTypes.service.label",
+    descriptionKey: "companyTypes.service.description",
   },
   {
-    value: "retail" as const,
-    label: "Retail / Trade",
-    description: "E-commerce, wholesale, physical product sales.",
-    emoji: "🛍️",
+    value: "retail",
+    labelKey: "companyTypes.retail.label",
+    descriptionKey: "companyTypes.retail.description",
   },
   {
-    value: "manufacturing" as const,
-    label: "Manufacturing",
-    description: "Raw materials, production, bill of materials.",
-    emoji: "🏭",
+    value: "manufacturing",
+    labelKey: "companyTypes.manufacturing.label",
+    descriptionKey: "companyTypes.manufacturing.description",
   },
-];
+] as const;
+
+export type OnboardingStepIndex = 0 | 1 | 2;
+
+export const ONBOARDING_STEPS: readonly {
+  index: OnboardingStepIndex;
+  key: "identity" | "finance" | "operations";
+}[] = [
+  { index: 0, key: "identity" },
+  { index: 1, key: "finance" },
+  { index: 2, key: "operations" },
+] as const;

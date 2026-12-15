@@ -1,17 +1,16 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import {
-  getDefaultOrganizationIdForUser,
-  setSessionActiveOrganization,
-} from "@/dal/auth/queries";
+import { redirect } from "next/navigation";
 import { getSession } from "@/services/better-auth/session";
-import OnboardingForm from "@/features/onboarding/components/OnboardingForm";
-import { Skeleton } from "@/components/ui/skeleton";
+import { resolveOnboardingGateService } from "@/services/onboarding.service";
+import { getCurrentYear } from "@/lib/static-year";
+import { OnboardingForm } from "@/features/onboarding/components/OnboardingForm";
+import { OnboardingFormSkeleton } from "@/features/onboarding/components/OnboardingFormSkeleton";
 
 export const metadata: Metadata = {
-  title: "Onboarding - ERP SaaS",
-  description: "Complete your onboarding configuration.",
+  title: "Setup Workspace | Quantix CD",
+  description:
+    "Configure your organization identity, fiscal calendar, and operating defaults.",
 };
 
 async function AsyncOnboardingGate({
@@ -19,26 +18,33 @@ async function AsyncOnboardingGate({
 }: {
   searchParams: Promise<{ new?: string }>;
 }) {
-  const [params, session] = await Promise.all([searchParams, getSession()]);
+  const [params, session, currentYear] = await Promise.all([
+    searchParams,
+    getSession(),
+    getCurrentYear(),
+  ]);
 
   if (!session) {
     redirect("/sign-in");
   }
 
-  const existingOrgId =
-    session.session.activeOrganizationId ??
-    (await getDefaultOrganizationIdForUser(session.user.id));
+  const gate = await resolveOnboardingGateService(
+    {
+      id: session.session.id,
+      userId: session.user.id,
+      activeOrganizationId: session.session.activeOrganizationId,
+    },
+    params.new === "1",
+  );
 
-  if (existingOrgId && params.new !== "1") {
-    if (!session.session.activeOrganizationId) {
-      await setSessionActiveOrganization(session.session.id, existingOrgId);
-    }
+  if (gate.action === "redirect_dashboard") {
     redirect("/app/dashboard");
   }
 
   return (
     <OnboardingForm
-      isAdditionalCompany={Boolean(existingOrgId) && params.new === "1"}
+      isAdditionalCompany={gate.isAdditionalCompany}
+      currentYear={currentYear}
     />
   );
 }
@@ -49,13 +55,8 @@ export default function OnboardingPage({
   searchParams: Promise<{ new?: string }>;
 }) {
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-zinc-950 px-4 py-12 relative overflow-hidden">
-      <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] rounded-full bg-violet-900/10 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] rounded-full bg-fuchsia-900/10 blur-[120px] pointer-events-none" />
-
-      <Suspense fallback={<Skeleton className="h-96 w-full max-w-lg rounded-3xl" />}>
-        <AsyncOnboardingGate searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<OnboardingFormSkeleton />}>
+      <AsyncOnboardingGate searchParams={searchParams} />
+    </Suspense>
   );
 }

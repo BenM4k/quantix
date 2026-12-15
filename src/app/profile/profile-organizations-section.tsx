@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -10,6 +12,14 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+
+const DynamicCreateOrganizationDialog = dynamic(
+  () =>
+    import("@/features/onboarding/components/CreateOrganizationDialog").then(
+      (mod) => mod.CreateOrganizationDialog,
+    ),
+  { ssr: false },
+);
 
 export interface ProfileOrganizationItem {
   id: string;
@@ -30,6 +40,7 @@ export function ProfileOrganizationsSection({
   onSetActive: (orgId: string) => void;
 }) {
   const router = useRouter();
+  const [createOrgOpen, setCreateOrgOpen] = useState(false);
 
   return (
     <div className="space-y-6 rounded-2xl border border-border/60 bg-card/40 p-6 shadow-xl backdrop-blur-md">
@@ -43,7 +54,10 @@ export function ProfileOrganizationsSection({
           </p>
         </div>
 
-        <Button onClick={() => router.push("/onboarding?new=1")} className="flex items-center gap-2">
+        <Button
+          onClick={() => setCreateOrgOpen(true)}
+          className="flex items-center gap-2"
+        >
           <Plus className="h-4 w-4" aria-hidden="true" />
           <span>Create Organization</span>
         </Button>
@@ -58,8 +72,12 @@ export function ProfileOrganizationsSection({
               You are not a member of any company yet.
             </p>
           </div>
-          <Button onClick={() => router.push("/onboarding?new=1")} variant="outline" size="sm">
-            Go to Onboarding
+          <Button
+            onClick={() => setCreateOrgOpen(true)}
+            variant="outline"
+            size="sm"
+          >
+            Create Organization
           </Button>
         </div>
       ) : (
@@ -122,6 +140,13 @@ export function ProfileOrganizationsSection({
             );
           })}
         </div>
+      )}
+
+      {createOrgOpen && (
+        <DynamicCreateOrganizationDialog
+          open={createOrgOpen}
+          onOpenChange={setCreateOrgOpen}
+        />
       )}
     </div>
   );
